@@ -1,0 +1,4648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>MoodLapse · 情绪留白</title>
+<!-- PWA -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MoodLapse">
+<meta name="theme-color" content="#0a0e17">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/icon-180.png">
+<script src="https://cdn.tailwindcss.com">
+</script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: {
+        serif: ['"Noto Serif SC"', '"Songti SC"', '"SimSun"', 'serif'],
+        sans: ['"PingFang SC"', '"Microsoft YaHei"', '"Helvetica Neue"', 'sans-serif'],
+      },
+    },
+  },
+};
+</script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600&display=swap');
+
+  :root {
+    --bg-warm: #F4F1EA;
+    --bg-cool: #E3ECF5;
+    --text-primary: #6B625A;
+    --text-secondary: #9A8E82;
+    --text-muted: #B8AFA5;
+    --bubble-pink: #E8D5D0;
+    --bubble-green: #C5D5C8;
+    --bubble-blue: #C8D7E8;
+    --bubble-lavender: #D5D0E0;
+    --bubble-peach: #ECD5C8;
+    --bubble-warm: #DDD0C4;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  /* ============ 背景呼吸渐变 ============ */
+  .bg-morandi {
+    background: linear-gradient(160deg, #F4F1EA 0%, #EDE8DF 25%, #E8E4EC 50%, #E3ECF5 75%, #DEE8F2 100%);
+    background-size: 400% 400%;
+    animation: bgBreathe 18s ease-in-out infinite;
+  }
+  @keyframes bgBreathe {
+    0%, 100% { background-position: 0% 50%; }
+    25% { background-position: 50% 100%; }
+    50% { background-position: 100% 50%; }
+    75% { background-position: 50% 0%; }
+  }
+
+  /* ============ 文本渐隐 ============ */
+  .text-dissolve {
+    animation: dissolveText 2.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+  @keyframes dissolveText {
+    0% { opacity: 1; filter: blur(0); transform: translateY(0); }
+    40% { opacity: 0.6; filter: blur(1px); transform: translateY(-4px); }
+    100% { opacity: 0; filter: blur(8px); transform: translateY(-24px); }
+  }
+
+  /* ============ 按钮呼吸 ============ */
+  .btn-glass {
+    background: rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow: 0 4px 24px rgba(140, 130, 120, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  .btn-glass:hover {
+    background: rgba(255, 255, 255, 0.6);
+    box-shadow: 0 8px 32px rgba(140, 130, 120, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    transform: translateY(-1px);
+  }
+  .btn-glass:active {
+    background: rgba(255, 255, 255, 0.35);
+    transform: scale(0.97);
+    transition: all 0.15s ease;
+  }
+  .btn-glass:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  /* ============ 涟漪浮现 ============ */
+  .bubble-appear {
+    animation: bubbleRipple 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+  @keyframes bubbleRipple {
+    0% { transform: scale(0); opacity: 0; }
+    50% { transform: scale(1.12); opacity: 0.85; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ============ 气泡悬浮 ============ */
+  .bubble-float {
+    animation: bubbleFloat 5s ease-in-out infinite;
+  }
+  @keyframes bubbleFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .bubble-float:nth-child(2n) { animation-delay: -1.5s; }
+  .bubble-float:nth-child(3n) { animation-delay: -3s; }
+  .bubble-float:nth-child(4n) { animation-delay: -4.2s; }
+
+  /* ============ 输入区 ============ */
+  .emotion-input {
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    resize: none;
+    caret-color: #A89880;
+    color: #6B625A;
+    letter-spacing: 0.08em;
+    line-height: 1.8;
+    font-size: 1.05rem;
+    text-align: center;
+    width: 100%;
+    max-width: 420px;
+    min-height: 64px;
+    padding: 16px 8px;
+    transition: all 0.5s ease;
+  }
+  .emotion-input::placeholder {
+    color: #C4BAAF;
+    letter-spacing: 0.06em;
+    font-style: italic;
+    transition: opacity 0.5s ease;
+  }
+  .emotion-input:focus::placeholder {
+    opacity: 0.4;
+  }
+
+  /* ============ 输入区下划线动画 ============ */
+  .input-underline {
+    position: relative;
+    display: block;
+    width: 100%;
+    max-width: 420px;
+  }
+  .input-underline::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #C4BAAF, transparent);
+    transition: width 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  .input-underline:focus-within::after {
+    width: 80%;
+  }
+
+  /* ==================================================================
+     分享海报卡片 —— 3D 有机发光体 + 高阻尼磨砂玻璃 立体版面系统
+     ================================================================== */
+  .modal-overlay {
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .poster-card {
+    box-shadow: 0 32px 100px rgba(0,0,0,0.28), 0 8px 24px rgba(0,0,0,0.12);
+    animation: posterEnter 0.7s cubic-bezier(0.16,1,0.3,1) forwards;
+  }
+  @keyframes posterEnter {
+    from { opacity:0; transform:scale(0.94) translateY(28px); }
+    to   { opacity:1; transform:scale(1) translateY(0); }
+  }
+
+  /* 背景层 */
+  .poster-bg-layer {
+    transition: opacity 0.9s cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+
+  /* 暗角 */
+  .poster-vignette {
+    position:absolute; inset:0; pointer-events:none; z-index:1;
+    transition: box-shadow 0.8s ease;
+  }
+
+  /* ────────── L0: 失焦巨型光晕 ────────── */
+  .poster-glow-halo {
+    position: absolute;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+    filter: blur(90px);
+    opacity: 0.55;
+    animation: haloPulse 7s ease-in-out infinite;
+  }
+  .halo-tl { top: -70px; left: -70px; }
+  .halo-br { bottom: -70px; right: -70px; animation-delay: -3.5s; }
+  @keyframes haloPulse {
+    0%,100% { opacity:0.45; transform:scale(1); }
+    50%     { opacity:0.75; transform:scale(1.14); }
+  }
+
+  /* ────────── L0: SVG 胶片噪点 ────────── */
+  .poster-grain-svg {
+    position:absolute; inset:0; z-index:9; pointer-events:none;
+    opacity:0.045; mix-blend-mode: overlay;
+  }
+
+  /* ────────── L1: 巨型流体发光晶体 ────────── */
+  .poster-fluid-orb-main {
+    position: absolute;
+    width: 55%;
+    aspect-ratio: 1/1;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 2;
+    border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+    filter: blur(4px);
+    animation: fluidMorph 12s ease-in-out infinite,
+               orbGlow 6s ease-in-out infinite alternate;
+  }
+  @keyframes fluidMorph {
+    0%   { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+    20%  { border-radius: 40% 60% 70% 30% / 50% 60% 40% 70%; }
+    40%  { border-radius: 55% 45% 35% 65% / 65% 55% 45% 35%; }
+    60%  { border-radius: 45% 55% 60% 40% / 40% 50% 60% 50%; }
+    80%  { border-radius: 70% 30% 50% 50% / 45% 65% 35% 55%; }
+    100% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+  }
+  @keyframes orbGlow {
+    0%   { filter: blur(2px); opacity: 0.65; }
+    100% { filter: blur(10px); opacity: 1; }
+  }
+
+  /* ────────── L2: 高阻尼磨砂玻璃巨型容器 ────────── */
+  .poster-glass-container {
+    position: absolute;
+    top: 12%; left: 6%; right: 6%; bottom: 18%;
+    z-index: 3;
+    border-radius: 28px;
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(80px);
+    -webkit-backdrop-filter: blur(80px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow:
+      inset 0 0 80px rgba(255, 255, 255, 0.12),
+      0 8px 32px rgba(0, 0, 0, 0.04);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    transition: all 0.8s ease;
+    animation: glassEnter 0.9s 0.15s cubic-bezier(0.16,1,0.3,1) both;
+  }
+  @keyframes glassEnter {
+    from { opacity:0; transform:scale(0.96); filter:blur(8px); }
+    to   { opacity:1; transform:scale(1);    filter:blur(0); }
+  }
+
+  /* 玻璃内部顶栏 */
+  .poster-top-bar {
+    position: absolute;
+    top: 6%;
+    left: 22px;
+    right: 22px;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .poster-top-bar * {
+    font-family: 'SF Mono', 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    opacity: 0.45;
+    transition: color 0.8s ease;
+  }
+  .anx-scale {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+  }
+  .anx-scale .scale-dot {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.55;
+    margin: 0 1px;
+  }
+  .anx-scale .scale-line {
+    display: inline-block;
+    width: 22px;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.3;
+  }
+
+  /* 玻璃内部文字 */
+  .poster-quote {
+    font-family: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    line-height: 1.9;
+    text-align: center;
+    transition: color 0.8s ease;
+    z-index: 4;
+    animation: quoteEnter 1s 0.2s cubic-bezier(0.16,1,0.3,1) both;
+  }
+  @keyframes quoteEnter {
+    from { opacity:0; transform:translateY(18px); filter:blur(3px); }
+    to   { opacity:1; transform:translateY(0);    filter:blur(0); }
+  }
+
+  .poster-freq {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 22px;
+    font-family: 'Noto Serif SC', 'Songti SC', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    opacity: 0;
+    z-index: 4;
+    animation: freqGlow 3s ease-in-out infinite,
+               freqEnter 0.8s 0.4s ease both;
+    transition: color 0.8s ease;
+  }
+  @keyframes freqGlow {
+    0%,100% { opacity:0.3; }
+    50%     { opacity:0.6; }
+  }
+  @keyframes freqEnter {
+    from { opacity:0; transform:translateY(8px); }
+    to   { opacity:0.3; transform:translateY(0); }
+  }
+  .poster-freq svg {
+    opacity: 0.55;
+    flex-shrink: 0;
+  }
+
+  /* 玻璃内部底栏 */
+  .poster-bottom-bar {
+    position: absolute;
+    bottom: 5%;
+    left: 22px;
+    right: 22px;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .poster-serial {
+    font-family: 'SF Mono', 'Consolas', 'Courier New', monospace;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    opacity: 0.35;
+    transition: color 0.8s ease;
+    line-height: 1.5;
+  }
+  .poster-stamp {
+    width: 38px;
+    height: 38px;
+    border: 1px solid currentColor;
+    opacity: 0.45;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: rotate(-6deg);
+    transition: all 0.8s ease;
+    flex-shrink: 0;
+  }
+  .poster-stamp span {
+    writing-mode: vertical-rl;
+    font-family: 'Noto Serif SC', 'Songti SC', serif;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    line-height: 1;
+    color: inherit;
+  }
+
+  /* ────────── UI 控件 ────────── */
+  .poster-skin-switcher {
+    position: absolute;
+    bottom: 14%;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    z-index: 11;
+  }
+  .poster-skin-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.30);
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.25,0.46,0.45,0.94);
+    position: relative;
+  }
+  .poster-skin-dot.active {
+    transform: scale(1.6);
+    border-color: transparent;
+    box-shadow: 0 0 0 1px var(--dot-active-ring, rgba(255,255,255,0.4));
+  }
+  .poster-skin-dot.active::after {
+    content:'';
+    position:absolute; inset:-5px; border-radius:50%;
+    border:1px solid var(--dot-active-ring, rgba(255,255,255,0.3));
+    opacity:0.4;
+  }
+
+  .poster-close-btn {
+    position: absolute;
+    top: 3.5%; right: 5%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: transparent; border: none;
+    opacity: 0.4;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    z-index: 11;
+  }
+  .poster-close-btn:hover { opacity:0.8; background:rgba(0,0,0,0.06); }
+  .poster-close-btn:active { transform:scale(0.92); }
+
+  .poster-action-bar {
+    position: absolute;
+    bottom: 1.5%;
+    left: 0; right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    z-index: 11;
+    padding: 0 24px;
+  }
+  .poster-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    font-family: 'Noto Serif SC', 'Songti SC', serif;
+    background: transparent;
+    border: 1px solid currentColor;
+    opacity: 0.45;
+    cursor: pointer;
+    transition: all 0.35s ease;
+  }
+  .poster-action-btn:hover { opacity:0.8; background:rgba(0,0,0,0.04); }
+
+  /* AI 按钮加载动画 */
+  .spinner {
+    display: inline-block;
+    width: 12px; height: 12px;
+    border: 2px solid rgba(139,92,246,0.3);
+    border-top-color: #8B5CF6;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .poster-ai-btn:hover {
+    opacity: 0.9 !important;
+    background: rgba(139,92,246,0.08) !important;
+  }
+  .poster-action-btn:active { transform:scale(0.96); }
+
+  /* ────────── 响应式 ────────── */
+  @media (max-width: 480px) {
+    .poster-card {
+      width: 88vw !important;
+      max-width: none !important;
+    }
+    .poster-quote {
+      font-size: 1.3rem;
+      letter-spacing: 0.14em;
+    }
+    .poster-glass-container {
+      top: 10%; left: 4%; right: 4%; bottom: 17%;
+      border-radius: 24px;
+    }
+    .poster-top-bar,
+    .poster-bottom-bar {
+      left: 16px; right: 16px;
+    }
+    .poster-fluid-orb-main {
+      width: 60%;
+    }
+    .poster-glow-halo {
+      width: 220px; height: 220px;
+      filter: blur(70px);
+    }
+    .halo-tl { top: -50px; left: -50px; }
+    .halo-br { bottom: -50px; right: -50px; }
+    .poster-stamp {
+      width: 32px; height: 32px;
+    }
+    .poster-stamp span {
+      font-size: 9px;
+    }
+  }
+
+  /* ============ 提示浮动 ============ */
+  .prompt-float {
+    animation: promptDrift 6s ease-in-out infinite;
+  }
+  @keyframes promptDrift {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+
+  /* ============ 自定义滚动条 ============ */
+  /* ============ 气泡横向滑动 ============ */
+  .bubbles-scroll {
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    justify-content: center;
+    /* 隐藏滚动条 cross-browser */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0,0,0,0.3) 8%,
+      rgba(0,0,0,1) 18%,
+      rgba(0,0,0,1) 82%,
+      rgba(0,0,0,0.3) 92%,
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0,0,0,0.3) 8%,
+      rgba(0,0,0,1) 18%,
+      rgba(0,0,0,1) 82%,
+      rgba(0,0,0,0.3) 92%,
+      transparent 100%
+    );
+  }
+  .bubbles-scroll::-webkit-scrollbar { display: none; }
+  .bubbles-scroll::-webkit-scrollbar-track { display: none; }
+  .bubbles-scroll::-webkit-scrollbar-thumb { display: none; }
+
+  .bubble-item {
+    scroll-snap-align: center;
+    flex-shrink: 0;
+  }
+
+  /* 气泡滚动圆点指示器 */
+  #bubbleDots .dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(180,170,160,0.25);
+    transition: all 0.4s cubic-bezier(0.25,0.46,0.45,0.94);
+    cursor: pointer;
+  }
+  #bubbleDots .dot.active {
+    width: 18px;
+    border-radius: 3px;
+    background: rgba(160,140,120,0.5);
+  }
+  #bubbleDots .dot:hover {
+    background: rgba(160,140,120,0.4);
+  }
+
+  /* 情绪胶囊选择器 */
+  .emotion-chips {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+    padding: 0 8px;
+  }
+  .emotion-chip {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid rgba(180,170,160,0.18);
+    background: rgba(255,255,255,0.25);
+    cursor: pointer;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: #A09888;
+    transition: all 0.35s cubic-bezier(0.25,0.46,0.45,0.94);
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .emotion-chip:hover {
+    background: rgba(255,255,255,0.4);
+    border-color: rgba(180,170,160,0.35);
+    color: #7A6E60;
+  }
+  .emotion-chip .ec-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    transition: all 0.35s;
+  }
+  .emotion-chip.active {
+    background: rgba(255,255,255,0.55);
+    border-color: rgba(160,140,120,0.45);
+    color: #6B5E50;
+    box-shadow: 0 2px 12px rgba(140,130,120,0.08);
+  }
+  .emotion-chip.active .ec-dot {
+    transform: scale(1.4);
+  }
+  .emotion-chip.none {
+    border-style: dashed;
+  }
+
+  /* ============ Toast ============ */
+  .toast-in {
+    animation: toastSlideIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+  .toast-out {
+    animation: toastSlideOut 0.4s ease-in forwards;
+  }
+  @keyframes toastSlideIn {
+    from { transform: translate(-50%, 20px); opacity: 0; }
+    to { transform: translate(-50%, 0); opacity: 1; }
+  }
+  @keyframes toastSlideOut {
+    from { transform: translate(-50%, 0); opacity: 1; }
+    to { transform: translate(-50%, -20px); opacity: 0; }
+  }
+
+  /* ============ Canvas 粒子层 ============ */
+  #particleCanvas {
+    pointer-events: none;
+    z-index: 50;
+  }
+
+  /* ============ 精神自留地：星空视图 ============ */
+  .view-hidden {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+    position: absolute;
+  }
+  .view-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 0.6s ease 0.1s;
+  }
+
+  /* 星空切换按钮 */
+  .nav-starry {
+    position: fixed;
+    top: 28px;
+    right: 24px;
+    z-index: 80;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(180,170,160,0.3);
+    background: rgba(255,255,255,0.35);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.4s cubic-bezier(0.25,0.46,0.45,0.94);
+    box-shadow: 0 2px 16px rgba(140,130,120,0.08);
+  }
+  .nav-starry:hover {
+    transform: scale(1.08);
+    border-color: rgba(140,125,160,0.5);
+    box-shadow: 0 4px 24px rgba(140,125,160,0.16);
+  }
+  .nav-starry svg { width: 20px; height: 20px; color: #8A7E72; transition: color 0.4s; }
+  .nav-starry:hover svg { color: #6B5B8A; }
+
+  /* 星空标题 */
+  .starry-title {
+    position: fixed;
+    top: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    font-family: 'Noto Serif SC', serif;
+    font-weight: 300;
+    font-size: 1.3rem;
+    color: rgba(180,170,160,0.8);
+    letter-spacing: 0.15em;
+    transition: all 0.6s ease;
+    pointer-events: none;
+  }
+
+  /* 星空返回提示 */
+  .starry-hint {
+    position: fixed;
+    bottom: 48px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    font-size: 0.75rem;
+    color: rgba(180,170,160,0.55);
+    letter-spacing: 0.12em;
+    pointer-events: none;
+    transition: all 0.6s ease;
+  }
+
+  /* 星星详情浮层 */
+  .star-detail {
+    position: fixed;
+    z-index: 70;
+    background: rgba(255,255,255,0.55);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(200,190,180,0.25);
+    border-radius: 22px;
+    padding: 24px 28px;
+    max-width: 300px;
+    box-shadow: 0 16px 48px rgba(100,90,80,0.12);
+    transform: scale(0.85);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .star-detail.active {
+    transform: scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .star-detail .sd-date {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: #B8AFA5;
+    margin-bottom: 4px;
+  }
+  .star-detail .sd-emotion {
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    color: #8A7A6A;
+    margin-bottom: 10px;
+  }
+  .star-detail .sd-text {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 1.05rem;
+    line-height: 1.8;
+    color: #6B625A;
+    letter-spacing: 0.06em;
+  }
+  .star-detail .sd-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-bottom: 12px;
+  }
+  .star-detail .sd-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(180,170,160,0.15);
+    cursor: pointer;
+    color: #A89880;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+  }
+  .star-detail .sd-close:hover {
+    background: rgba(180,170,160,0.3);
+    color: #7A7066;
+  }
+
+  /* ============ 星河 · 共鸣海 ============ */
+  /* 切换按钮 */
+  .nav-resonance {
+    position: fixed;
+    top: 84px;
+    right: 24px;
+    z-index: 80;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(160,190,200,0.3);
+    background: rgba(255,255,255,0.35);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.4s cubic-bezier(0.25,0.46,0.45,0.94);
+    box-shadow: 0 2px 16px rgba(120,150,170,0.08);
+  }
+  .nav-resonance:hover {
+    transform: scale(1.08);
+    border-color: rgba(100,160,190,0.5);
+    box-shadow: 0 4px 24px rgba(80,140,180,0.18);
+  }
+  .nav-resonance svg { width: 20px; height: 20px; color: #8A93A0; transition: color 0.4s; }
+  .nav-resonance:hover svg { color: #5A8AAA; }
+  .nav-resonance .pulse-dot {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #8AC0D4;
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  .nav-resonance .pulse-dot.show { opacity: 1; animation: resonanceDotPulse 2s ease-in-out infinite; }
+  @keyframes resonanceDotPulse {
+    0%, 100% { transform: scale(1); opacity: 0.5; }
+    50% { transform: scale(1.8); opacity: 1; }
+  }
+
+  /* 共鸣海 Canvas */
+  #resonanceCanvas {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    pointer-events: none;
+    transition: opacity 0.7s ease;
+  }
+
+  /* 共鸣海标题 */
+  .resonance-title {
+    position: fixed;
+    top: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    font-family: 'Noto Serif SC', serif;
+    font-weight: 300;
+    font-size: 1.3rem;
+    color: rgba(200,210,220,0.8);
+    letter-spacing: 0.15em;
+    transition: all 0.6s ease;
+    pointer-events: none;
+  }
+
+  /* 共鸣海底部提示 */
+  .resonance-hint {
+    position: fixed;
+    bottom: 48px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    font-size: 0.75rem;
+    color: rgba(160,175,190,0.5);
+    letter-spacing: 0.12em;
+    pointer-events: none;
+    transition: all 0.6s ease;
+    text-align: center;
+    width: max-content;
+    max-width: 90vw;
+  }
+
+  /* 匿名细节卡片 */
+  .resonance-detail {
+    position: fixed;
+    z-index: 70;
+    background: rgba(18,22,32,0.78);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    border: 1px solid rgba(140,180,200,0.18);
+    border-radius: 22px;
+    padding: 26px 28px 22px;
+    max-width: 310px;
+    box-shadow: 0 16px 48px rgba(20,40,60,0.25);
+    transform: scale(0.85);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    text-align: center;
+  }
+  .resonance-detail.active {
+    transform: scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .resonance-detail .rd-close {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(140,160,180,0.12);
+    cursor: pointer;
+    color: #8A9AA8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+  }
+  .resonance-detail .rd-close:hover { background: rgba(140,160,180,0.25); color: #B0C0D0; }
+  .resonance-detail .rd-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin: 0 auto 10px;
+    transition: all 0.6s;
+  }
+  .resonance-detail .rd-location {
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: rgba(160,180,195,0.5);
+    margin-bottom: 8px;
+  }
+  .resonance-detail .rd-text {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 1.0rem;
+    line-height: 1.7;
+    color: #C8D0D8;
+    letter-spacing: 0.05em;
+    margin-bottom: 20px;
+    min-height: 36px;
+  }
+  .resonance-detail .rd-breeze-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 22px;
+    border-radius: 20px;
+    border: 1px solid rgba(140,180,200,0.25);
+    background: rgba(140,180,200,0.08);
+    cursor: pointer;
+    font-family: 'Noto Serif SC', serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    color: #A0B8C8;
+    transition: all 0.5s cubic-bezier(0.25,0.46,0.45,0.94);
+    user-select: none;
+  }
+  .resonance-detail .rd-breeze-btn:hover {
+    background: rgba(200,180,140,0.15);
+    border-color: rgba(200,180,140,0.4);
+    color: #D4C8A8;
+    box-shadow: 0 0 20px rgba(200,170,120,0.12);
+  }
+  .resonance-detail .rd-breeze-btn.lit {
+    background: rgba(200,170,120,0.2);
+    border-color: rgba(200,170,120,0.5);
+    color: #E8D8B8;
+    box-shadow: 0 0 28px rgba(200,160,100,0.2), inset 0 0 12px rgba(200,160,100,0.06);
+  }
+  .resonance-detail .rd-breeze-btn.lit::after {
+    content: ' 已送达';
+    animation: fadeInUp 0.4s ease;
+  }
+  .resonance-detail .rd-lit-count {
+    font-size: 0.65rem;
+    color: rgba(180,170,140,0.45);
+    margin-top: 10px;
+    letter-spacing: 0.1em;
+    transition: all 0.5s;
+  }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* 共鸣海引导卡 */
+  .resonance-guide {
+    position: fixed;
+    z-index: 75;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(14,18,28,0.9);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(100,140,170,0.15);
+    border-radius: 20px;
+    padding: 28px 32px;
+    text-align: center;
+    max-width: 320px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.7s cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+  .resonance-guide.show { opacity: 1; pointer-events: auto; }
+  .resonance-guide .rg-icon {
+    width: 32px; height: 32px;
+    margin: 0 auto 10px auto;
+    animation: wavePulse 3s ease-in-out infinite;
+    opacity: 0.7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .resonance-guide .rg-icon svg { display: block; }
+  @keyframes wavePulse {
+    0%, 100% { opacity: 0.5; transform: scale(1) translateY(0); }
+    50% { opacity: 0.9; transform: scale(1.08) translateY(-2px); }
+  }
+  .resonance-guide .rg-title {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 1.1rem;
+    color: #C0CCD8;
+    letter-spacing: 0.12em;
+    margin-bottom: 6px;
+  }
+  .resonance-guide .rg-desc {
+    font-size: 0.78rem;
+    color: rgba(160,175,190,0.65);
+    line-height: 1.7;
+    margin-bottom: 14px;
+  }
+  .resonance-guide .rg-got-it {
+    background: rgba(120,160,190,0.12);
+    border: 1px solid rgba(140,180,200,0.2);
+    color: #A0B8C8;
+    padding: 8px 24px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: 'Noto Serif SC', serif;
+    font-size: 0.82rem;
+    letter-spacing: 0.1em;
+    transition: all 0.35s;
+  }
+  .resonance-guide .rg-got-it:hover {
+    background: rgba(140,180,200,0.2);
+    color: #C0D0E8;
+  }
+
+  /* 星空引导卡 */
+  .starry-guide {
+    position: fixed;
+    z-index: 75;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(20,24,36,0.88);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(140,150,180,0.18);
+    border-radius: 20px;
+    padding: 28px 32px;
+    text-align: center;
+    max-width: 320px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.7s cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+  .starry-guide.show { opacity: 1; pointer-events: auto; }
+  .starry-guide.hide { opacity: 0; pointer-events: none; }
+  .starry-guide .sg-icon {
+    width: 28px; height: 28px; color: #C0A870;
+    margin: 0 auto 10px auto;
+    animation: starPulse 2s ease-in-out infinite;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .starry-guide .sg-icon svg { display: block; }
+  @keyframes starPulse {
+    0%, 100% { opacity: 0.6; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.15); }
+  }
+  .starry-guide .sg-title {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 1.1rem;
+    color: #D0C8BB;
+    letter-spacing: 0.12em;
+    margin-bottom: 8px;
+  }
+  .starry-guide .sg-desc {
+    font-size: 0.82rem;
+    color: #A09890;
+    line-height: 1.7;
+    letter-spacing: 0.06em;
+  }
+  .starry-guide .sg-tips {
+    margin-top: 14px;
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .starry-guide .sg-tip {
+    font-size: 0.72rem;
+    color: #8A82A0;
+    letter-spacing: 0.08em;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .starry-guide .sg-tip svg {
+    color: #A098B8;
+    flex-shrink: 0;
+  }
+  .starry-guide .sg-got-it {
+    margin-top: 18px;
+    padding: 8px 28px;
+    border-radius: 20px;
+    border: 1px solid rgba(160,150,140,0.3);
+    background: rgba(255,255,255,0.06);
+    color: #B8AFA0;
+    cursor: pointer;
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    transition: all 0.3s;
+  }
+  .starry-guide .sg-got-it:hover {
+    background: rgba(255,255,255,0.12);
+    color: #D8D0C4;
+    border-color: rgba(180,170,160,0.5);
+  }
+
+  /* ============ 堆积爽：字符掉落弹跳 ============ */
+  .char-chunk {
+    display: inline-block;
+    white-space: pre;
+  }
+  .char-new {
+    animation: charDropIn 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  @keyframes charDropIn {
+    0%   { transform: translateY(-16px) scale(0.7); opacity: 0; filter: blur(2px); }
+    55%  { transform: translateY(2px) scale(1.04); opacity: 1; filter: blur(0); }
+    100% { transform: translateY(0) scale(1); opacity: 1; filter: blur(0); }
+  }
+
+  /* 字符微颤 —— 模拟被塞满的焦虑容器 */
+  .char-heavy {
+    display: inline-block;
+    animation: charMicroShiver 2.8s ease-in-out infinite;
+  }
+  @keyframes charMicroShiver {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25%  { transform: translateY(-0.6px) rotate(0.08deg); }
+    50%  { transform: translateY(0.4px) rotate(-0.05deg); }
+    75%  { transform: translateY(-0.3px) rotate(0.04deg); }
+  }
+
+  /* 输入容器晃动 */
+  .input-shake {
+    transition: transform 0.08s linear;
+  }
+
+  /* 输入容器 "沉重下坠" 阴影 */
+  .input-heaviness {
+    transition: filter 0.5s ease;
+  }
+
+  /* placeholder 保持可见（textarea 自身文字透明，但 placeholder 伪元素独立渲染） */
+  #emotionInput::placeholder {
+    color: #C4BAAF !important;
+    -webkit-text-fill-color: #C4BAAF !important;
+    letter-spacing: 0.06em;
+    font-style: italic;
+    transition: opacity 0.5s ease;
+  }
+  #emotionInput:focus::placeholder {
+    opacity: 0.4;
+  }
+
+
+
+  /* ============ 响应式 ============ */
+  @media (max-width: 480px) {
+    .emotion-input { font-size: 0.95rem; max-width: 300px; }
+    .input-underline { max-width: 300px; }
+  }
+
+  /* PWA 安装提示 */
+  .pwa-install-tip {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+    background: rgba(20, 28, 40, 0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(109, 138, 175, 0.3);
+    border-radius: 16px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.85rem;
+    color: #c8d6e5;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    animation: slideUp 0.4s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateX(-50%) translateY(40px); opacity: 0; }
+    to { transform: translateX(-50%) translateY(0); opacity: 1; }
+  }
+  .pwa-install-tip button {
+    border: none;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pwa-install-tip #pwaInstallBtn {
+    background: linear-gradient(135deg, #6d8aaf, #3a506b);
+    color: #fff;
+    font-weight: 500;
+  }
+  .pwa-install-tip #pwaDismissBtn {
+    background: transparent;
+    color: rgba(255,255,255,0.4);
+    padding: 4px 8px;
+    font-size: 1rem;
+  }
+</style>
+  <script src="https://imgcache.qq.com/qcloud/cloudbase-js-sdk/1.9.0/cloudbase.full.js"></script>
+</head>
+<body class="bg-morandi min-h-screen flex flex-col items-center justify-center relative">
+
+  <!-- ============ 粒子画布覆盖层 ============ -->
+  <canvas id="particleCanvas" class="fixed inset-0 w-full h-full"></canvas>
+  <canvas id="resonanceCanvas" class="fixed inset-0 w-full h-full" style="opacity:0;pointer-events:none;"></canvas>
+
+  <!-- ============ Toast 提示 ============ -->
+  <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-[100] opacity-0 pointer-events-none
+    bg-white/70 backdrop-blur-xl text-[#6B625A] text-sm px-6 py-3 rounded-full
+    shadow-lg border border-white/50"></div>
+
+  <!-- ============ 主内容区 ============ -->
+  <main class="flex flex-col items-center justify-center flex-1 w-full px-6 pt-12 pb-8 z-10 view-visible">
+    <!-- Logo -->
+    <div class="mb-8 prompt-float">
+      <h1 class="text-2xl font-serif font-light tracking-[0.15em] text-center"
+          style="color: #8A7E72; font-family: 'Noto Serif SC', 'Songti SC', serif;">
+        MoodLapse
+      </h1>
+      <p class="text-xs tracking-[0.2em] text-center mt-1"
+         style="color: #B8AFA5; font-family: 'Noto Serif SC', serif;">
+        情绪留白
+      </p>
+    </div>
+
+    <!-- 疗愈提示语 -->
+    <p id="promptText" class="text-lg font-serif font-light tracking-[0.1em] text-center mb-10 leading-relaxed transition-all duration-700"
+       style="color: #8A7E72; max-width: 360px; font-family: 'Noto Serif SC', 'Songti SC', serif;">
+      这一刻，把焦虑散落在这里<span class="inline-block animate-pulse" style="animation-duration: 2.5s; color: #C4BAAF;">...</span>
+    </p>
+
+    <!-- 输入区（双图层：字符动画层 + 透明输入层） -->
+    <div class="input-underline mb-8 relative mx-auto" id="inputWrapper" style="max-width: 420px; width: 100%;">
+      <!-- 层1：字符动画显示 -->
+      <div id="charDisplay"
+           class="absolute inset-0 pointer-events-none overflow-hidden"
+           style="z-index: 1; white-space: pre-wrap; word-break: break-word; letter-spacing: 0.08em; line-height: 1.8; font-size: 1.05rem; color: #6B625A; padding: 16px 8px; min-height: 64px; text-align: center;"
+      ></div>
+      <!-- 层2：透明输入层 -->
+      <textarea
+        id="emotionInput"
+        class="emotion-input"
+        style="display: block; margin: 0 auto; width: 100%; z-index: 2; color: transparent; caret-color: #A89880; background: transparent !important; text-align: center;"
+        placeholder="比如：今天有点累，但没关系..."
+        maxlength="140"
+        rows="2"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+      ></textarea>
+    </div>
+    <p id="charCount" class="text-xs tracking-wider mb-6" style="color: #C4BAAF; transition: color 0.3s;">0 / 140</p>
+
+    <!-- 情绪选择 -->
+    <div id="emotionChips" class="emotion-chips"></div>
+
+    <!-- 消散按钮 -->
+    <button
+      id="dissipateBtn"
+      class="btn-glass text-base font-serif tracking-[0.12em] px-10 py-3.5 rounded-full cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+      style="color: #7A7066; font-family: 'Noto Serif SC', serif;"
+      disabled
+    >
+      任其消散
+    </button>
+
+    <!-- 音效选择器 -->
+    <button id="soundToggle" class="mt-5 flex items-center gap-2 cursor-pointer bg-transparent border-none outline-none
+      opacity-40 hover:opacity-70 transition-all duration-500 group mx-auto"
+      style="color: #A89880;">
+      <svg class="transition-transform duration-300 group-hover:scale-125" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <span id="soundPresetName" class="text-xs tracking-[0.12em]"
+            style="font-family: 'Noto Serif SC', serif;">深海之息</span>
+    </button>
+
+    <!-- 空状态提示 -->
+    <p id="hintText" class="text-xs tracking-wider mt-5 text-center opacity-0 transition-opacity duration-700"
+       style="color: #C4BAAF;">
+      写下情绪，让它随风而去
+    </p>
+  </main>
+
+  <!-- ============ 情绪气泡收集区 ============ -->
+  <section class="w-full px-0 pb-6 z-10 view-visible">
+    <div id="bubblesContainer" class="flex flex-nowrap items-center gap-6 bubbles-scroll overflow-x-auto px-8 py-4 mx-auto min-h-[88px]"
+         style="max-width: 520px;">
+      <!-- 动态填充 -->
+    </div>
+    <!-- 滚动指示器 -->
+    <nav id="bubbleDots" class="flex justify-center items-center gap-2 mt-2 opacity-0 transition-opacity duration-500">
+      <!-- 动态填充 -->
+    </nav>
+    <p id="bubbleCount" class="text-xs tracking-wider text-center mt-2 opacity-0 transition-opacity duration-700"
+       style="color: #C4BAAF;"></p>
+  </section>
+
+  <!-- ============ 星空切换按钮 ============ -->
+  <button id="navStarryBtn" class="nav-starry" title="精神自留地 · 情绪星空">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="12" cy="12" r="4"/><path d="M12 2l1.5 5.5L19 6l-3.5 4.5L17 16l-5-2.5L7 16l1.5-5.5L5 6l5.5 1.5z"/>
+    </svg>
+  </button>
+
+  <!-- ============ 星河切换按钮 ============ -->
+  <button id="navResonanceBtn" class="nav-resonance" title="星河 · 共鸣海">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12c0-4 3-9 9-9s9 5 9 9-3 9-9 9-9-5-9-9z"/>
+      <path d="M12 7v3M9 12.5c1.5-2 3.5-2 4.5 0M14.5 13.5c1-1 2-1 2.5 0"/>
+    </svg>
+    <span class="pulse-dot" id="resonanceDot"></span>
+  </button>
+
+  <!-- 星空标题 -->
+  <div id="starryTitle" class="starry-title" style="opacity:0;">精神自留地</div>
+
+  <!-- 星空操作提示 -->
+  <div id="starryHint" class="starry-hint" style="opacity:0;">拖拽巡游 · 滚轮缩放 · 点击星辰回味</div>
+
+  <!-- 星星详情浮层 -->
+  <div id="starDetail" class="star-detail">
+    <button class="sd-close" id="starDetailClose">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+    <div class="sd-dot" id="sdDot"></div>
+    <div class="sd-date" id="sdDate"></div>
+    <div class="sd-emotion" id="sdEmotion"></div>
+    <div class="sd-text" id="sdText"></div>
+  </div>
+
+  <!-- ============ 星河标题 + 提示 ============ -->
+  <div id="resonanceTitle" class="resonance-title" style="opacity:0;">星河 · 共鸣海</div>
+  <div id="resonanceHint" class="resonance-hint" style="opacity:0;">在这片匿名海洋中，每一粒微光都是一段心事</div>
+
+  <!-- 匿名共鸣详情浮层 -->
+  <div id="resonanceDetail" class="resonance-detail">
+    <button class="rd-close" id="resonanceDetailClose">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+    <div class="rd-dot" id="rdDot"></div>
+    <div class="rd-location" id="rdLocation"></div>
+    <div class="rd-text" id="rdText"></div>
+    <button class="rd-breeze-btn" id="rdBreezeBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 3v14M7 10l5-5 5 5"/><path d="M5 17h14v4H5z"/></svg>
+      送它一缕清风
+    </button>
+    <div class="rd-lit-count" id="rdLitCount"></div>
+  </div>
+
+  <!-- 星空引导说明 -->
+  <div id="starryGuide" class="starry-guide">
+    <div class="sg-icon">
+      <svg width="28" height="28" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4l2.5 10.5L37 7l-7.5 10.5L40 20l-10.5 2.5L37 33l-10.5-7.5L24 36l-2.5-10.5L11 33l7.5-10.5L8 20l10.5-2.5L11 7l10.5 7.5z"/></svg>
+    </div>
+    <div class="sg-title">欢迎来到你的精神自留地</div>
+    <div class="sg-desc">每次「任其消散」都会在这里<br>留下一颗属于当时心情的星辰</div>
+    <div class="sg-tips">
+      <span class="sg-tip">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M3 21l4-5"/><path d="M21 21l-4-5"/></svg>
+        拖拽巡游
+      </span>
+      <span class="sg-tip">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+        滚轮缩放
+      </span>
+      <span class="sg-tip">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26"/></svg>
+        点击回味
+      </span>
+    </div>
+    <button class="sg-got-it" id="starryGuideClose">开始漫游</button>
+  </div>
+
+  <!-- 星河引导说明 -->
+  <div id="resonanceGuide" class="resonance-guide">
+    <div class="rg-icon">
+      <svg width="32" height="32" viewBox="0 0 48 48" fill="none" stroke="#8AB8C8" stroke-width="1.2" stroke-linecap="round"><path d="M4 24c8-8 16 8 24 0s16-8 16 0" opacity="0.6"/><path d="M8 32c6-5 12 5 18 0s12-5 14 0" opacity="0.35"/></svg>
+    </div>
+    <div class="rg-title">欢迎来到共鸣海</div>
+    <div class="rg-desc">这里漂浮着来自世界各地的匿名心语<br>每一粒微光，都承载着一个瞬间</div>
+    <div class="rg-desc" style="font-size:0.7rem;margin-top:-6px;">点击微光 · 静静倾听 · 送一缕清风</div>
+    <button class="rg-got-it" id="resonanceGuideClose">进入共鸣海</button>
+  </div>
+
+  <!-- ======== 分享海报卡片模态 —— 3D有机发光体 + 磨砂玻璃立体版面 ======== -->
+  <div id="shareModal" class="fixed inset-0 z-[60] flex items-center justify-center opacity-0 pointer-events-none transition-all duration-500 modal-overlay">
+    <div id="shareCardInner" class="poster-card relative rounded-2xl overflow-hidden"
+         style="width:360px; max-width:88vw; aspect-ratio:9/16; background-color:#FDE8E4;">
+
+      <!-- ===== 底层背景渐变 ===== -->
+      <div id="posterBgLayer1" class="poster-bg-layer absolute inset-0" style="background:linear-gradient(160deg,#FDE8E4 0%,#E6D5EC 50%,#D1E4F9 100%);"></div>
+      <div id="posterBgLayer2" class="poster-bg-layer absolute inset-0 opacity-0" style="background:linear-gradient(155deg,#2C3E35 0%,#4A5D6E 50%,#1F2937 100%);"></div>
+      <div id="posterBgLayer3" class="poster-bg-layer absolute inset-0 opacity-0" style="background:linear-gradient(150deg,#EFECE6 0%,#E3DCD2 50%,#F5EFE6 100%);"></div>
+
+      <!-- ===== 暗角 ===== -->
+      <div id="posterVignette" class="poster-vignette" style="box-shadow:inset 0 0 120px rgba(0,0,0,0.08);"></div>
+
+      <!-- ===== L0: 失焦巨型光晕 ×2 ===== -->
+      <div id="posterHaloTL" class="poster-glow-halo halo-tl" style="background:radial-gradient(circle,rgba(161,196,253,0.45) 0%,transparent 72%);"></div>
+      <div id="posterHaloBR" class="poster-glow-halo halo-br" style="background:radial-gradient(circle,rgba(253,203,161,0.4) 0%,transparent 72%);"></div>
+
+      <!-- ===== L1: 巨型流体发光晶体 ===== -->
+      <div id="posterFluidOrb" class="poster-fluid-orb-main"
+           style="background:linear-gradient(135deg,#a1c4fd 0%,#c2e9fb 40%,#fed0e3 80%,#e2c6ff 100%);"></div>
+
+      <!-- ===== L2: 高阻尼磨砂玻璃巨型容器 ===== -->
+      <div id="posterGlassContainer" class="poster-glass-container">
+
+        <!-- 顶栏：ANX 刻度 + 时间 -->
+        <div class="poster-top-bar">
+          <span class="anx-scale" id="posterAnxScale" style="color:#4A4A5A">
+            ANX<span class="scale-line"></span><span class="scale-dot"></span><span class="scale-line"></span>BAL
+          </span>
+          <span id="posterTime" style="color:#4A4A5A">2026.07.31 15:30</span>
+        </div>
+
+        <!-- 核心文字 -->
+        <p id="cardQuote" class="poster-quote text-2xl" style="color:#4A4A5A">
+          我放下了某些执念
+        </p>
+
+        <!-- 频率小字 -->
+        <div class="poster-freq" id="posterFreq" style="color:#4A4A5A">
+          <svg width="16" height="12" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round">
+            <path d="M1 8h2l2-6 4 12 2-8 2 4 2-4 2 6 2-2h2"/>
+          </svg>
+          <span>528Hz | 索尔费乔疗愈共振频</span>
+        </div>
+
+        <!-- 底栏：编号 + 印章 -->
+        <div class="poster-bottom-bar">
+          <span class="poster-serial" id="posterSerial" style="color:#4A4A5A">
+            NO. 003,741<br>颗散落的星辰
+          </span>
+          <div class="poster-stamp" id="posterStamp" style="color:#4A4A5A">
+            <span>情绪留白</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== L0: SVG 胶片噪点 (最顶层) ===== -->
+      <svg class="poster-grain-svg" viewBox="0 0 360 640" preserveAspectRatio="none">
+        <filter id="grainNoise">
+          <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="3" stitchTiles="stitch"/>
+          <feColorMatrix type="saturate" values="0"/>
+        </filter>
+        <rect width="100%" height="100%" filter="url(#grainNoise)"/>
+      </svg>
+
+      <!-- ===== UI 控件 ===== -->
+      <button id="closeModal" class="poster-close-btn" style="color:#4A4A5A">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+
+      <div class="poster-skin-switcher">
+        <button data-skin="sunset" class="poster-skin-dot active" style="background:linear-gradient(135deg,#FDE8E4,#D1E4F9);" title="落日留白"></button>
+        <button data-skin="tundra" class="poster-skin-dot" style="background:linear-gradient(135deg,#2C3E35,#1F2937);" title="冰岛苔原"></button>
+        <button data-skin="kyoto" class="poster-skin-dot" style="background:linear-gradient(135deg,#EFECE6,#E3DCD2);" title="京都暖阳"></button>
+      </div>
+
+      <div class="poster-action-bar">
+        <button class="poster-action-btn" data-platform="保存图片" style="color:#4A4A5A; border-color:#4A4A5A;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          保存海报
+        </button>
+        <button class="poster-action-btn" data-platform="微信" style="color:#4A4A5A; border-color:#4A4A5A;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 11a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm7 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm-7.3 3.7C5.7 14.1 4 15.3 4 16.8c0 1.8 2.1 3.2 5.4 3.2.6 0 1.2-.1 1.7-.2-.4-.6-.6-1.3-.6-2 0-1.9 1.5-3.4 3.3-3.4.2 0 .4 0 .6.1-.3-2-2.1-3.5-4.4-3.5-2.6 0-4.7 1.7-4.7 3.8 0 1.2.7 2.3 1.8 3 .1.1.2.1.2-.1.1-.4.3-1.1.3-1.3 0-.1 0-.2-.1-.3zM14 13c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4zm-1.3 5.3l-1.2-1.2.7-.7 1.2 1.2 2.5-2.5.7.7-3.2 3.2-.7-.7z"/></svg>
+          微信分享
+        </button>
+        <button class="poster-action-btn poster-ai-btn" data-platform="AI疗愈图" style="color:#8B5CF6; border-color:#8B5CF6;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          AI疗愈图
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ============================================================
+//  MoodLapse · 情绪留白 —— 核心交互引擎
+// ============================================================
+
+(function() {
+  'use strict';
+
+  // ========== CloudBase 初始化（懒加载，不阻塞核心功能） ==========
+  let tcbApp = null;
+  let db = null;
+  let _ = null;
+  let cloudBaseReady = false;
+
+  (function initCloudBase() {
+    try {
+      if (typeof cloudbase === 'undefined') {
+        console.warn('CloudBase SDK 未加载，共鸣海数据将使用本地模式');
+        return;
+      }
+      tcbApp = cloudbase.init({
+        env: 'vasuki-123-d0gwpzr37e2d36806'
+      });
+      db = tcbApp.database();
+      _ = db.command;
+      cloudBaseReady = true;
+
+      // 匿名登录（获取 _openid 用于权限校验）
+      tcbApp.auth({ persistence: 'local' }).anonymousAuthProvider().signIn()
+        .then(() => console.log('CloudBase 匿名登录成功'))
+        .catch(e => console.log('CloudBase 匿名登录跳过:', e.message));
+    } catch (e) {
+      console.warn('CloudBase 初始化失败，使用本地模式:', e.message);
+    }
+  })();
+
+  // ---------- DOM 引用 ----------
+  const input = document.getElementById('emotionInput');
+  const charCount = document.getElementById('charCount');
+  const dissipateBtn = document.getElementById('dissipateBtn');
+  const promptText = document.getElementById('promptText');
+  const hintText = document.getElementById('hintText');
+  const bubblesContainer = document.getElementById('bubblesContainer');
+  const bubbleDots = document.getElementById('bubbleDots');
+  const bubbleCountEl = document.getElementById('bubbleCount');
+  const shareModal = document.getElementById('shareModal');
+  const shareCardInner = document.getElementById('shareCardInner');
+  const closeModalBtn = document.getElementById('closeModal');
+  const cardQuote = document.getElementById('cardQuote');
+  const posterTime = document.getElementById('posterTime');
+  const posterSerial = document.getElementById('posterSerial');
+  const posterAnxScale = document.getElementById('posterAnxScale');
+  const posterFreq = document.getElementById('posterFreq');
+  const posterStamp = document.getElementById('posterStamp');
+  /* 3D 流体系统元素 */
+  const posterFluidOrb = document.getElementById('posterFluidOrb');
+  const posterHaloTL = document.getElementById('posterHaloTL');
+  const posterHaloBR = document.getElementById('posterHaloBR');
+  const posterGlassContainer = document.getElementById('posterGlassContainer');
+  const toast = document.getElementById('toast');
+  /* 海报皮肤系统 */
+  const posterBgLayers = [
+    document.getElementById('posterBgLayer1'),
+    document.getElementById('posterBgLayer2'),
+    document.getElementById('posterBgLayer3')
+  ];
+  const posterVignette = document.getElementById('posterVignette');
+  const posterSkins = {
+    sunset: {
+      layerIndex: 0,
+      text: '#4A4A5A',
+      vignette: 'inset 0 0 120px rgba(0,0,0,0.08)',
+      dotBorder: 'rgba(74,74,90,0.25)',
+      orbBg: 'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 40%, #fed0e3 80%, #e2c6ff 100%)',
+      haloTL: 'radial-gradient(circle, rgba(161,196,253,0.45) 0%, transparent 72%)',
+      haloBR: 'radial-gradient(circle, rgba(253,203,161,0.4) 0%, transparent 72%)',
+    },
+    tundra: {
+      layerIndex: 1,
+      text: '#D8E0DB',
+      vignette: 'inset 0 0 140px rgba(0,0,0,0.35)',
+      dotBorder: 'rgba(216,224,219,0.35)',
+      orbBg: 'linear-gradient(135deg, #3a5c4e 0%, #5a7d6a 40%, #365049 70%, #253c32 100%)',
+      haloTL: 'radial-gradient(circle, rgba(77,140,117,0.35) 0%, transparent 72%)',
+      haloBR: 'radial-gradient(circle, rgba(58,92,78,0.3) 0%, transparent 72%)',
+    },
+    kyoto: {
+      layerIndex: 2,
+      text: '#4D4238',
+      vignette: 'inset 0 0 100px rgba(0,0,0,0.06)',
+      dotBorder: 'rgba(77,66,56,0.25)',
+      orbBg: 'linear-gradient(135deg, #e8dcbc 0%, #f0e8d0 40%, #ddd0b0 70%, #c8b898 100%)',
+      haloTL: 'radial-gradient(circle, rgba(232,220,188,0.42) 0%, transparent 72%)',
+      haloBR: 'radial-gradient(circle, rgba(200,184,152,0.35) 0%, transparent 72%)',
+    }
+  };
+  let currentPosterSkin = 'sunset';
+  const canvas = document.getElementById('particleCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // ---------- 状态 ----------
+  const morandiColors = [
+    '#E8D5D0', '#C5D5C8', '#C8D7E8',
+    '#D5D0E0', '#ECD5C8', '#DDD0C4',
+    '#C0D0D8', '#D8CFC0', '#CED5DF',
+    '#E0D8CC', '#C8D0DA', '#DCD5E5'
+  ];
+
+  const promptPool = [
+    '这一刻，把焦虑散落在这里...',
+    '让不安随风而去...',
+    '写下来，然后放手...',
+    '把心事交给这片留白...',
+    '深呼吸，然后全部放下...',
+  ];
+
+  let particles = [];
+  let animFrameId = null;
+  let isAnimating = false;
+  let audioCtx = null;
+  let bubbleData = []; // { id, text, date, color }
+  let currentDissolveText = '';
+
+  // ---- 流体沙盒（后爽感）状态 ----
+  let fluidActive = false;
+  let fluidParticles = [];
+  let fluidMouseX = -1000, fluidMouseY = -1000;
+  let fluidPrevMouseX = -1000, fluidPrevMouseY = -1000;
+  let fluidMouseDown = false;
+  let fluidTouchId = null;
+  let fluidFadeOut = false;
+  let fluidFadeAlpha = 1;
+  let fluidInteractTimer = null;
+  let fluidSessionDuration = 0;
+  const FLUID_PARTICLE_COUNT = 280;
+  const FLUID_INTERACTION_RADIUS = 160;
+  const FLUID_IDLE_TIMEOUT = 5000; // 5s 无操作后渐隐
+
+  // 长按/双击 交互
+  let fluidHoldTimer = null;
+  const FLUID_HOLD_THRESHOLD = 380;      // 长按判定阈值 ms
+  let fluidLastClickTime = 0;
+  const FLUID_DOUBLE_CLICK_WINDOW = 420; // 双击间隔 ms
+
+  // ---- 精神自留地：情绪星空 ----
+  let starryActive = false;
+  let starryStars = [];
+  let starryCamera = { x: 0, y: 0, zoom: 1, targetZoom: 1 };
+  let starryDrag = { active: false, startX: 0, startY: 0, lastX: 0, lastY: 0 };
+  let starryHoveredStar = null;
+  let starrySelectedStar = null;
+  let starryAnimId = null;
+  const STARRY_DEPTH_LAYERS = 5;
+  const STARRY_STAR_COUNT = 180;
+  let dominantEmotion = '日常';  // 主导情绪
+
+  // 情绪选项
+  let selectedEmotion = null; // { id, label, color, glow }
+  const emotionOptions = [
+    { id: 'calm',    label: '平静', color: '#6BA587', glow: '#8CC9A8' },
+    { id: 'anxious', label: '焦虑', color: '#4A7AB5', glow: '#5B92D4' },
+    { id: 'angry',   label: '愤怒', color: '#8B3E3E', glow: '#C45A4A' },
+    { id: 'sad',     label: '难过', color: '#6B5A9A', glow: '#8B7AB5' },
+    { id: 'happy',   label: '开心', color: '#D4A843', glow: '#F0D078' },
+    { id: 'tired',   label: '疲惫', color: '#8A7A6A', glow: '#A89880' },
+  ];
+
+  // 情绪关键词 → 琥珀颜色（用户未选择时自动检测）
+  function detectEmotionColor(text) {
+    const t = text.toLowerCase();
+    const patterns = [
+      { keys: ['焦虑','不安','紧张','担心','害怕','恐惧','心慌','忐忑','着急','担忧'], color: '#4A7AB5', glow: '#5B92D4' },
+      { keys: ['愤怒','生气','烦躁','讨厌','恨','火大','恼怒','暴躁','烦人'], color: '#8B3E3E', glow: '#C45A4A' },
+      { keys: ['难过','伤心','哭','悲伤','痛苦','心碎','失望','委屈','孤独','寂寞','抑郁','低落'], color: '#6B5A9A', glow: '#8B7AB5' },
+      { keys: ['平静','安静','放松','宁静','安心','自在','舒适','平淡','还好','没关系','随缘'], color: '#6BA587', glow: '#8CC9A8' },
+      { keys: ['开心','快乐','高兴','幸福','感恩','美好','温暖','满足','甜蜜','惊喜','期待','兴奋'], color: '#D4A843', glow: '#F0D078' },
+      { keys: ['累','疲惫','困','倦','乏','无力','不想动','没精神'], color: '#8A7A6A', glow: '#A89880' },
+    ];
+    for (const p of patterns) {
+      for (const k of p.keys) {
+        if (t.includes(k)) return { color: p.color, glow: p.glow, emotion: p.keys[0] };
+      }
+    }
+    // 默认琥珀色
+    const defaults = ['#C8A96E','#B89A7A','#A8907A','#C0A080','#B09878'];
+    const c = defaults[Math.floor(Math.random() * defaults.length)];
+    return { color: c, glow: c, emotion: '日常' };
+  }
+
+  // ========== 星空粒子（精神自留地）==========
+
+  // 情绪 → 星星物理属性档案
+  const emotionProfiles = {
+    '开心': { baseMult: 1.35, breatheMult: 1.4, twinkleMult: 1.8, glowMult: 1.5, aura: 'sparkle', ringPulse: false },
+    '焦虑': { baseMult: 0.80, breatheMult: 1.7, twinkleMult: 2.0, glowMult: 1.05, aura: 'erratic', ringPulse: false },
+    '愤怒': { baseMult: 1.15, breatheMult: 0.7, twinkleMult: 0.5, glowMult: 1.7, aura: 'pulse', ringPulse: true },
+    '难过': { baseMult: 0.75, breatheMult: 0.45, twinkleMult: 0.35, glowMult: 1.4, aura: 'diffuse', ringPulse: false },
+    '平静': { baseMult: 1.0, breatheMult: 0.65, twinkleMult: 0.5, glowMult: 1.0, aura: 'steady', ringPulse: false },
+    '疲惫': { baseMult: 0.65, breatheMult: 0.35, twinkleMult: 0.25, glowMult: 0.6, aura: 'dim', ringPulse: false },
+    '日常': { baseMult: 0.9, breatheMult: 1.0, twinkleMult: 1.0, glowMult: 1.0, aura: 'normal', ringPulse: false },
+  };
+
+  function hexToRgb(hex) {
+    const r = parseInt(hex.slice(1,3), 16);
+    const g = parseInt(hex.slice(3,5), 16);
+    const b = parseInt(hex.slice(5,7), 16);
+    return { r, g, b };
+  }
+
+  class StarryStar {
+    constructor(bubble, index) {
+      this.bubble = bubble; // { id, text, date, color, emotionColor, emotionGlow, emotionLabel }
+      // 3D 坐标
+      const phi = Math.acos(2 * Math.random() - 1);
+      const theta = Math.random() * Math.PI * 2;
+      const radius = 200 + Math.random() * 600;
+      this.x3d = radius * Math.sin(phi) * Math.cos(theta);
+      this.y3d = radius * Math.sin(phi) * Math.sin(theta);
+      this.z3d = radius * Math.cos(phi);
+      // 背景星（无对应气泡）
+      this.isBackground = !bubble;
+
+      // 情绪档案驱动
+      const label = bubble ? (bubble.emotionLabel || '日常') : '日常';
+      this.emotionLabel = label;
+      this.profile = emotionProfiles[label] || emotionProfiles['日常'];
+      const p = this.profile;
+
+      this.baseSize = this.isBackground
+        ? (Math.random() * 1.8 + 0.4)
+        : (Math.random() * 2.5 + 2.5) * p.baseMult;
+      this.size = this.baseSize;
+      this.breathePhase = Math.random() * Math.PI * 2;
+      this.breatheSpeed = (Math.random() * 0.012 + 0.006) * p.breatheMult;
+      this.twinklePhase = Math.random() * Math.PI * 2;
+      this.twinkleSpeed = (Math.random() * 0.04 + 0.015) * p.twinkleMult;
+
+      // 颜色
+      if (this.isBackground) {
+        const bgColors = ['#8A9BB5','#A098B8','#90A5A0','#B0A090','#9A95B0','#8590A0'];
+        this.color = bgColors[Math.floor(Math.random() * bgColors.length)];
+        this.glow = this.color;
+      } else {
+        this.color = bubble.emotionColor || '#C8A96E';
+        this.glow = bubble.emotionGlow || '#C8A96E';
+      }
+
+      // 愤怒脉冲计时
+      this.pulsePhase = Math.random() * Math.PI * 2;
+      this.pulseStrength = 0;
+
+      // 开心星光粒子
+      this.sparkParticles = [];
+      if (!this.isBackground && p.aura === 'sparkle') {
+        for (let i = 0; i < 6; i++) {
+          this.sparkParticles.push({
+            angle: Math.random() * Math.PI * 2,
+            dist: 8 + Math.random() * 20,
+            speed: 0.02 + Math.random() * 0.04,
+            size: 0.3 + Math.random() * 0.8,
+            phase: Math.random() * Math.PI * 2,
+          });
+        }
+      }
+
+      // 缓慢公转
+      this.orbitSpeed = (Math.random() - 0.5) * 0.0003;
+      this.orbitRadius = Math.random() * 20 + 5;
+      this.orbitPhase = Math.random() * Math.PI * 2;
+    }
+
+    // 3D → 2D 投影
+    project(camX, camY, zoom, w, h) {
+      const cx = w / 2;
+      const cy = h / 2;
+      const z = Math.max(this.z3d, 50);
+      const scale = zoom * (300 / z);
+      this.screenX = cx + (this.x3d - camX) * scale;
+      this.screenY = cy + (this.y3d - camY) * scale;
+      this.screenScale = scale;
+      this.depth = z;
+      return this;
+    }
+
+    update(dt) {
+      const p = this.profile;
+      // 呼吸
+      this.breathePhase += this.breatheSpeed;
+      const breatheAmp = p.aura === 'pulse' ? 0.5 : (p.aura === 'erratic' ? 0.4 : 0.3);
+      const breathe = Math.sin(this.breathePhase) * breatheAmp + 1;
+
+      // 闪烁
+      this.twinklePhase += this.twinkleSpeed;
+      let twinkle;
+      if (p.aura === 'erratic') {
+        // 焦虑：不规则抖动
+        twinkle = Math.sin(this.twinklePhase) * 0.25 + Math.sin(this.twinklePhase * 3.7) * 0.12 + 0.88;
+      } else if (p.aura === 'dim') {
+        // 疲惫：微弱
+        twinkle = Math.sin(this.twinklePhase) * 0.08 + 0.95;
+      } else {
+        twinkle = Math.sin(this.twinklePhase) * 0.15 + 0.92;
+      }
+
+      this.size = this.baseSize * breathe * twinkle;
+
+      // 愤怒脉冲环
+      if (p.ringPulse) {
+        this.pulsePhase += 0.025;
+        this.pulseStrength = Math.abs(Math.sin(this.pulsePhase)) * 0.6;
+      }
+
+      // 开心星光粒子更新
+      for (const s of this.sparkParticles) {
+        s.phase += s.speed;
+        s.dist += Math.sin(s.phase) * 0.15;
+      }
+
+      // 公转
+      this.orbitPhase += this.orbitSpeed;
+      this.x3d += Math.cos(this.orbitPhase) * 0.08;
+      this.y3d += Math.sin(this.orbitPhase) * 0.08;
+      this.z3d += Math.cos(this.orbitPhase * 1.7) * 0.05;
+    }
+
+    draw(ctx, alpha) {
+      const { screenX, screenY, size, screenScale } = this;
+      if (screenX < -60 || screenX > ctx.canvas.width + 60) return;
+      if (screenY < -60 || screenY > ctx.canvas.height + 60) return;
+
+      const a = alpha * Math.min(screenScale * 0.25, 0.9);
+      if (a < 0.02) return;
+
+      const p = this.profile;
+      ctx.save();
+      ctx.globalAlpha = a;
+
+      // ---- 外层柔光 ----
+      const glowR = size * 4.5 * p.glowMult;
+      const glow = ctx.createRadialGradient(screenX, screenY, 0, screenX, screenY, glowR);
+      if (p.aura === 'diffuse') {
+        // 难过：更散、更柔
+        glow.addColorStop(0, this.glow);
+        glow.addColorStop(0.15, this.glow + '50');
+        glow.addColorStop(0.5, this.glow + '18');
+        glow.addColorStop(1, 'transparent');
+      } else if (p.aura === 'pulse') {
+        // 愤怒：强脉冲外层
+        glow.addColorStop(0, '#ffffff');
+        glow.addColorStop(0.1, this.glow);
+        glow.addColorStop(0.35, this.glow + '80');
+        glow.addColorStop(0.7, 'transparent');
+      } else {
+        glow.addColorStop(0, this.glow);
+        glow.addColorStop(0.3, this.glow + '60');
+        glow.addColorStop(1, 'transparent');
+      }
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(screenX, screenY, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ---- 愤怒脉冲外环 ----
+      if (p.ringPulse && this.pulseStrength > 0.05) {
+        ctx.globalAlpha = a * this.pulseStrength * 0.35;
+        ctx.strokeStyle = this.glow;
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(screenX, screenY, size * 5.5 * p.glowMult, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = a;
+      }
+
+      // ---- 中层光晕 ----
+      const midR = size * 2 * p.glowMult;
+      const midGlow = ctx.createRadialGradient(screenX, screenY, 0, screenX, screenY, midR);
+      midGlow.addColorStop(0, '#ffffff');
+      midGlow.addColorStop(0.2, p.aura === 'dim' ? (this.glow + '60') : this.glow);
+      midGlow.addColorStop(1, 'transparent');
+      ctx.fillStyle = midGlow;
+      ctx.beginPath();
+      ctx.arc(screenX, screenY, midR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ---- 核心 ----
+      ctx.globalAlpha = a * (p.aura === 'dim' ? 0.5 : 0.9);
+      ctx.fillStyle = p.aura === 'pulse' ? '#fff5e8' : '#fffef5';
+      ctx.beginPath();
+      ctx.arc(screenX, screenY, size * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ---- 开心星光粒子 ----
+      if (p.aura === 'sparkle') {
+        ctx.globalAlpha = a * 0.7;
+        ctx.fillStyle = this.glow;
+        for (const s of this.sparkParticles) {
+          const sx = screenX + Math.cos(s.angle) * s.dist;
+          const sy = screenY + Math.sin(s.angle) * s.dist;
+          ctx.beginPath();
+          ctx.arc(sx, sy, s.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    hitTest(mx, my) {
+      const dx = mx - this.screenX;
+      const dy = my - this.screenY;
+      const hitRadius = this.size * 2.5 + 6;
+      return Math.sqrt(dx * dx + dy * dy) < hitRadius;
+    }
+  }
+
+  // ========== 星空引擎 ==========
+  function initStarryStars() {
+    starryStars = [];
+    // 情绪星星（每个气泡一颗）
+    for (let i = 0; i < bubbleData.length; i++) {
+      starryStars.push(new StarryStar(bubbleData[i], i));
+    }
+    // 背景星（填充深度感）
+    for (let i = 0; i < STARRY_STAR_COUNT; i++) {
+      starryStars.push(new StarryStar(null, bubbleData.length + i));
+    }
+    // 按深度排序（先画远的）
+    starryStars.sort((a, b) => b.z3d - a.z3d);
+  }
+
+  function renderStarrySky() {
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // 平滑相机 zoom
+    starryCamera.zoom += (starryCamera.targetZoom - starryCamera.zoom) * 0.08;
+
+    // 计算主导情绪
+    const emotionStars = starryStars.filter(s => !s.isBackground);
+    if (emotionStars.length > 0) {
+      const tally = {};
+      let maxCount = 0;
+      for (const s of emotionStars) {
+        const lbl = s.emotionLabel || '日常';
+        tally[lbl] = (tally[lbl] || 0) + 1;
+        if (tally[lbl] > maxCount) { maxCount = tally[lbl]; dominantEmotion = lbl; }
+      }
+    }
+
+    // 主导情绪 → 背景微色调
+    const domProfile = emotionProfiles[dominantEmotion] || emotionProfiles['日常'];
+    const domGlow = starryStars.find(s => !s.isBackground && (s.emotionLabel === dominantEmotion));
+    const accent = domGlow ? hexToRgb(domGlow.glow) : hexToRgb('#8899BB');
+    const ratio = Math.min(emotionStars.length / 15, 1) * 0.35;
+
+    // 深空背景渐变（情绪微调）
+    const bgGrad = ctx.createRadialGradient(w/2, h*0.35, 0, w/2, h/2, Math.max(w, h)*0.7);
+    bgGrad.addColorStop(0,
+      `rgb(${(26+accent.r*ratio*0.4)|0},${(29+accent.g*ratio*0.3)|0},${(40+accent.b*ratio*0.35)|0})`);
+    bgGrad.addColorStop(0.5,
+      `rgb(${(20+accent.r*ratio*0.3)|0},${(22+accent.g*ratio*0.2)|0},${(30+accent.b*ratio*0.25)|0})`);
+    bgGrad.addColorStop(1, '#0A0C14');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // 更新 + 绘制所有星星
+    for (let i = 0; i < starryStars.length; i++) {
+      const s = starryStars[i];
+      s.update(1/60);
+      s.project(starryCamera.x, starryCamera.y, starryCamera.zoom, w, h);
+    }
+
+    // 按屏幕深度排序
+    starryStars.sort((a, b) => b.depth - a.depth);
+
+    // 绘制
+    for (let i = 0; i < starryStars.length; i++) {
+      starryStars[i].draw(ctx, 1);
+    }
+
+    // 画连线（情绪星之间的微弱星河）
+    drawConstellationLines(w, h);
+
+    // 悬浮提示
+    if (starryHoveredStar && starryHoveredStar.bubble) {
+      drawHoverHint(starryHoveredStar);
+    }
+  }
+
+  function drawHoverHint(star) {
+    const { screenX, screenY, screenScale } = star;
+    if (screenScale < 0.15) return;
+    const label = star.emotionLabel || '日常';
+    const text = star.bubble.text.length > 10
+      ? '\u2018' + star.bubble.text.slice(0, 10) + '\u2026\u2019'
+      : '\u2018' + star.bubble.text + '\u2019';
+    const display = label + '  ' + text;
+
+    const fontSize = Math.min(13 * screenScale, 13);
+    ctx.save();
+    ctx.font = `${fontSize}px "Noto Serif SC", serif`;
+    const metrics = ctx.measureText(display);
+    const tw = metrics.width + 20;
+    const th = fontSize + 14;
+    const r = 6;
+
+    let px = screenX - tw / 2;
+    let py = screenY - star.size * 5 - th;
+    px = Math.max(8, Math.min(px, canvas.width - tw - 8));
+    if (py < 8) py = screenY + star.size * 5 + 4;
+
+    // 气泡背景（手动圆角矩形）
+    ctx.fillStyle = 'rgba(20,24,36,0.82)';
+    ctx.beginPath();
+    ctx.moveTo(px + r, py);
+    ctx.lineTo(px + tw - r, py);
+    ctx.arcTo(px + tw, py, px + tw, py + r, r);
+    ctx.lineTo(px + tw, py + th - r);
+    ctx.arcTo(px + tw, py + th, px + tw - r, py + th, r);
+    ctx.lineTo(px + r, py + th);
+    ctx.arcTo(px, py + th, px, py + th - r, r);
+    ctx.lineTo(px, py + r);
+    ctx.arcTo(px, py, px + r, py, r);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = star.glow + '50';
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+
+    // 文字
+    ctx.fillStyle = '#D0C8BB';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(display, px + 10, py + th / 2);
+    ctx.restore();
+  }
+
+  function drawConstellationLines(w, h) {
+    const emotionStars = starryStars.filter(s => !s.isBackground);
+    if (emotionStars.length < 2) return;
+
+    ctx.save();
+    ctx.lineWidth = 0.5;
+
+    for (let i = 0; i < emotionStars.length; i++) {
+      for (let j = i + 1; j < emotionStars.length; j++) {
+        const a = emotionStars[i];
+        const b = emotionStars[j];
+        const dx = a.screenX - b.screenX;
+        const dy = a.screenY - b.screenY;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 180) {
+          const sameEmotion = a.emotionLabel === b.emotionLabel;
+          // 同情绪星星之间连线更亮、带情绪色
+          if (sameEmotion) {
+            ctx.globalAlpha = 0.1 * (1 - dist / 180);
+            ctx.strokeStyle = a.glow;
+            ctx.lineWidth = 0.7;
+          } else {
+            ctx.globalAlpha = 0.04 * (1 - dist / 180);
+            ctx.strokeStyle = '#8899BB';
+            ctx.lineWidth = 0.4;
+          }
+          ctx.beginPath();
+          ctx.moveTo(a.screenX, a.screenY);
+          ctx.lineTo(b.screenX, b.screenY);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function starryLoop() {
+    if (!starryActive) return;
+    renderStarrySky();
+    starryAnimId = requestAnimationFrame(starryLoop);
+  }
+
+  // ========== 星空视图切换 ==========
+  function activateStarryMode() {
+    if (starryActive) return;
+    starryActive = true;
+
+    // 如果共鸣海活跃，先退出
+    if (resonanceActive) deactivateResonanceMode();
+
+    // 隐藏主视图
+    const mainEl = document.querySelector('main');
+    const bubbleSection = document.querySelector('section');
+    if (mainEl) mainEl.classList.add('view-hidden');
+    if (mainEl) mainEl.classList.remove('view-visible');
+    if (bubbleSection) bubbleSection.classList.add('view-hidden');
+    if (bubbleSection) bubbleSection.classList.remove('view-visible');
+
+    // 显示星空 UI
+    document.getElementById('starryTitle').style.opacity = '1';
+    document.getElementById('starryHint').style.opacity = '1';
+    document.getElementById('navStarryBtn').querySelector('svg').innerHTML =
+      '<circle cx="12" cy="12" r="4"/><line x1="12" y1="5" x2="12" y2="8"/><line x1="12" y1="16" x2="12" y2="19"/><line x1="5" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="19" y2="12"/>';
+
+    // 停止流体/粒子循环
+    if (fluidActive) deactivateFluid();
+    if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; isAnimating = false; }
+    particles = [];
+    shakeActive = false;
+
+    // 初始化星空
+    starryCamera = { x: 0, y: 0, zoom: 0.8, targetZoom: 0.9 };
+    initStarryStars();
+    enableStarryInteraction();
+    starryLoop();
+
+    // 首次进入显示引导
+    if (!localStorage.getItem('starry_guide_seen')) {
+      setTimeout(() => {
+        document.getElementById('starryGuide').classList.add('show');
+      }, 400);
+    }
+
+    showToast('欢迎来到你的精神自留地');
+  }
+
+  function deactivateStarryMode() {
+    starryActive = false;
+    if (starryAnimId) { cancelAnimationFrame(starryAnimId); starryAnimId = null; }
+    disableStarryInteraction();
+    starryStars = [];
+    starryHoveredStar = null;
+    closeStarDetail();
+    document.getElementById('starryGuide').classList.remove('show');
+
+    // 恢复主视图
+    const mainEl = document.querySelector('main');
+    const bubbleSection = document.querySelector('section');
+    if (mainEl) mainEl.classList.remove('view-hidden');
+    if (mainEl) mainEl.classList.add('view-visible');
+    if (bubbleSection) bubbleSection.classList.remove('view-hidden');
+    if (bubbleSection) bubbleSection.classList.add('view-visible');
+
+    // 隐藏星空 UI
+    document.getElementById('starryTitle').style.opacity = '0';
+    document.getElementById('starryHint').style.opacity = '0';
+    document.getElementById('navStarryBtn').querySelector('svg').innerHTML =
+      '<circle cx="12" cy="12" r="4"/><path d="M12 2l1.5 5.5L19 6l-3.5 4.5L17 16l-5-2.5L7 16l1.5-5.5L5 6l5.5 1.5z"/>';
+
+    // 清空 Canvas
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function toggleStarryMode() {
+    if (starryActive) {
+      deactivateStarryMode();
+    } else {
+      activateStarryMode();
+    }
+  }
+
+  // ========== 星空交互（拖拽、缩放、点击）==========
+  function enableStarryInteraction() {
+    canvas.style.pointerEvents = 'auto';
+    canvas.addEventListener('mousedown', onStarryDown);
+    canvas.addEventListener('mousemove', onStarryMove);
+    canvas.addEventListener('mouseup', onStarryUp);
+    canvas.addEventListener('mouseleave', onStarryUp);
+    canvas.addEventListener('wheel', onStarryWheel, { passive: false });
+    canvas.addEventListener('click', onStarryClick);
+    canvas.addEventListener('touchstart', onStarryTouchStart, { passive: false });
+    canvas.addEventListener('touchmove', onStarryTouchMove, { passive: false });
+    canvas.addEventListener('touchend', onStarryTouchEnd);
+  }
+
+  function disableStarryInteraction() {
+    canvas.style.pointerEvents = 'none';
+    canvas.removeEventListener('mousedown', onStarryDown);
+    canvas.removeEventListener('mousemove', onStarryMove);
+    canvas.removeEventListener('mouseup', onStarryUp);
+    canvas.removeEventListener('mouseleave', onStarryUp);
+    canvas.removeEventListener('wheel', onStarryWheel);
+    canvas.removeEventListener('click', onStarryClick);
+    canvas.removeEventListener('touchstart', onStarryTouchStart);
+    canvas.removeEventListener('touchmove', onStarryTouchMove);
+    canvas.removeEventListener('touchend', onStarryTouchEnd);
+  }
+
+  function onStarryDown(e) {
+    if (!starryActive) return;
+    starryDrag.active = true;
+    starryDrag.startX = starryCamera.x;
+    starryDrag.startY = starryCamera.y;
+    const pos = getStarryEventPos(e);
+    starryDrag.lastX = pos.x;
+    starryDrag.lastY = pos.y;
+  }
+
+  function onStarryMove(e) {
+    if (!starryActive) return;
+    const pos = getStarryEventPos(e);
+
+    if (starryDrag.active) {
+      const scale = 1 / starryCamera.zoom;
+      starryCamera.x = starryDrag.startX + (starryDrag.lastX - pos.x) * scale * 1.8;
+      starryCamera.y = starryDrag.startY + (starryDrag.lastY - pos.y) * scale * 1.8;
+    }
+
+    // 悬停检测
+    starryHoveredStar = null;
+    for (let i = starryStars.length - 1; i >= 0; i--) {
+      const s = starryStars[i];
+      if (!s.isBackground && s.hitTest(pos.x, pos.y)) {
+        starryHoveredStar = s;
+        canvas.style.cursor = 'pointer';
+        break;
+      }
+    }
+    if (!starryHoveredStar) canvas.style.cursor = starryDrag.active ? 'grabbing' : 'grab';
+  }
+
+  function onStarryUp(e) {
+    starryDrag.active = false;
+    if (!starryHoveredStar) canvas.style.cursor = 'grab';
+  }
+
+  function onStarryWheel(e) {
+    if (!starryActive) return;
+    e.preventDefault();
+    const delta = -e.deltaY * 0.0008;
+    starryCamera.targetZoom = Math.max(0.3, Math.min(3.0, starryCamera.targetZoom + delta));
+  }
+
+  function onStarryClick(e) {
+    if (!starryActive) return;
+    // 判断是否为拖拽（移动距离 < 5px 才算点击）
+    if (starryDrag.active) return;
+    const pos = getStarryEventPos(e);
+    for (let i = starryStars.length - 1; i >= 0; i--) {
+      const s = starryStars[i];
+      if (!s.isBackground && s.hitTest(pos.x, pos.y)) {
+        openStarDetail(s);
+        return;
+      }
+    }
+    closeStarDetail();
+  }
+
+  // Touch handlers
+  function onStarryTouchStart(e) {
+    if (!starryActive) return;
+    if (e.touches.length === 1) {
+      e.preventDefault();
+      starryDrag.active = true;
+      starryDrag.startX = starryCamera.x;
+      starryDrag.startY = starryCamera.y;
+      starryDrag.lastX = e.touches[0].clientX;
+      starryDrag.lastY = e.touches[0].clientY;
+    }
+  }
+
+  function onStarryTouchMove(e) {
+    if (!starryActive || !starryDrag.active) return;
+    e.preventDefault();
+    if (e.touches.length === 2) {
+      // 双指缩放
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      starryCamera.targetZoom = Math.max(0.3, Math.min(3.0, dist * 0.008));
+    } else if (e.touches.length === 1) {
+      const scale = 1 / starryCamera.zoom;
+      starryCamera.x = starryDrag.startX + (starryDrag.lastX - e.touches[0].clientX) * scale * 1.8;
+      starryCamera.y = starryDrag.startY + (starryDrag.lastY - e.touches[0].clientY) * scale * 1.8;
+    }
+  }
+
+  function onStarryTouchEnd(e) {
+    if (!starryActive) return;
+    // 判断点击
+    if (starryDrag.active && e.changedTouches.length === 1) {
+      const pos = getStarryEventPos(e.changedTouches[0]);
+      for (let i = starryStars.length - 1; i >= 0; i--) {
+        const s = starryStars[i];
+        if (!s.isBackground && s.hitTest(pos.x, pos.y)) {
+          openStarDetail(s);
+          break;
+        }
+      }
+    }
+    starryDrag.active = false;
+  }
+
+  function getStarryEventPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  // ========== 星星详情 ==========
+  function openStarDetail(star) {
+    if (!star || !star.bubble) return;
+    starrySelectedStar = star;
+
+    const detail = document.getElementById('starDetail');
+    document.getElementById('sdDot').style.background = star.color;
+    document.getElementById('sdDate').textContent = star.bubble.date;
+    document.getElementById('sdEmotion').textContent =
+      star.bubble.emotionLabel || '';
+    document.getElementById('sdText').textContent = star.bubble.text;
+
+    // 定位在星星附近
+    const rect = canvas.getBoundingClientRect();
+    let left = rect.left + star.screenX - 150;
+    let top = rect.top + star.screenY + 30;
+    left = Math.max(16, Math.min(left, window.innerWidth - 316));
+    top = Math.max(80, Math.min(top, window.innerHeight - 260));
+
+    detail.style.left = left + 'px';
+    detail.style.top = top + 'px';
+    detail.classList.add('active');
+  }
+
+  function closeStarDetail() {
+    starrySelectedStar = null;
+    document.getElementById('starDetail').classList.remove('active');
+  }
+
+  document.getElementById('starDetailClose').addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeStarDetail();
+  });
+  document.getElementById('starDetail').addEventListener('click', (e) => {
+    e.stopPropagation(); // 阻止冒泡到 canvas
+  });
+
+  // ---- 堆积爽：弹簧物理 + 打字追踪 ----
+  const shakeState = { x: 0, y: 0, vx: 0, vy: 0 };
+  const SPRING = { stiffness: 180, damping: 13, maxShake: 4 };
+  let lastKeyTime = 0;
+  let typingSpeed = 999;       // ms between keystrokes
+  let shakeActive = false;
+  let prevText = '';
+
+  // ---- 字符显示层引用 ----
+  const charDisplay = document.getElementById('charDisplay');
+  const inputWrapper = document.getElementById('inputWrapper');
+
+  // ---- 渲染字符显示（逐字动画） ----
+  function renderCharDisplay(text) {
+    const prevLen = prevText.length;
+    const newLen = text.length;
+    const maxLen = 140;
+    const density = newLen / maxLen;
+
+    // 构建 HTML：已有字 + 新字
+    let html = '';
+    for (let i = 0; i < newLen; i++) {
+      const ch = text[i];
+      const escaped = ch === ' ' ? '&nbsp;' : ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch;
+      const isNew = i >= prevLen;
+      // 新字符：掉落动画；老字符：微颤（密度越高越明显）
+      const animClass = isNew ? 'char-new' : (density > 0.35 ? 'char-heavy' : '');
+      // 随机微颤延迟（避免整齐）
+      const wobbleDelay = isNew ? '' : `style="animation-delay:${(i * 0.07) % 2.8}s"`;
+      html += `<span class="char-chunk ${animClass}"${wobbleDelay}>${escaped}</span>`;
+    }
+
+    charDisplay.innerHTML = html;
+    prevText = text;
+
+    // 震动强度 = 密度反馈：文字越多，晃动越敏感
+    const densityMultiplier = 0.5 + density * 1.8;
+
+    // 打字速度反馈：越快震感越强
+    const speedFactor = typingSpeed < 500 ? Math.max(0, (500 - typingSpeed) / 500) : 0;
+    const impulse = (0.15 + speedFactor * 1.2) * densityMultiplier;
+
+    shakeState.vx += (Math.random() - 0.5) * impulse;
+    shakeState.vy += (Math.random() * -0.5 - 0.1) * impulse;
+    shakeActive = true;
+
+    // 容器沉重感：密度高时微微下坠 + 暗光
+    if (density > 0.5) {
+      const drop = Math.min((density - 0.5) * 4, 1.5);
+      inputWrapper.style.transform = `translateY(${drop}px)`;
+      inputWrapper.style.filter = `drop-shadow(0 ${drop * 2}px ${drop * 3}px rgba(100,90,80,${density * 0.12}))`;
+    } else {
+      inputWrapper.style.filter = '';
+    }
+  }
+
+  // ---- 打字粒子（快速打字时从输入区迸发微光） ----
+  function spawnTypingParticles() {
+    if (!inputWrapper) return;
+    const rect = inputWrapper.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height * 0.7;
+    const count = Math.min(Math.floor(4 + (1 / Math.max(typingSpeed, 50)) * 200), 14);
+
+    for (let i = 0; i < count; i++) {
+      const p = new Particle(
+        cx + (Math.random() - 0.5) * rect.width * 0.8,
+        cy + (Math.random() - 0.5) * 10,
+        morandiColors[Math.floor(Math.random() * morandiColors.length)]
+      );
+      p.vy = -(Math.random() * 1.2 + 0.3);
+      p.vx = (Math.random() - 0.5) * 1.2;
+      p.size = Math.random() * 2 + 1;
+      p.decay = Math.random() * 0.02 + 0.015;
+      p.life = 1;
+      particles.push(p);
+    }
+  }
+
+  // ---- 弹簧物理更新 ----
+  function updateShake(dt) {
+    const s = SPRING;
+    const ax = -s.stiffness * shakeState.x - s.damping * shakeState.vx;
+    const ay = -s.stiffness * shakeState.y - s.damping * shakeState.vy;
+    shakeState.vx += ax * dt;
+    shakeState.vy += ay * dt;
+    shakeState.x += shakeState.vx * dt;
+    shakeState.y += shakeState.vy * dt;
+
+    const intensity = Math.abs(shakeState.x) + Math.abs(shakeState.y);
+
+    if (intensity < 0.03 && particles.length === 0) {
+      shakeState.x = 0; shakeState.y = 0;
+      shakeState.vx = 0; shakeState.vy = 0;
+      shakeActive = false;
+      if (inputWrapper && input.value.length === 0) {
+        inputWrapper.style.transform = '';
+        inputWrapper.style.filter = '';
+      }
+    } else if (intensity > 0.03 && inputWrapper) {
+      const sx = Math.max(-s.maxShake, Math.min(s.maxShake, shakeState.x));
+      const sy = Math.max(-s.maxShake, Math.min(s.maxShake, shakeState.y));
+      const density = input.value.length / 140;
+      const baseDrop = density > 0.5 ? Math.min((density - 0.5) * 4, 1.5) : 0;
+      inputWrapper.style.transform = `translate(${sx}px, ${baseDrop + sy}px)`;
+    }
+  }
+
+  // ---- 主动画循环 ----
+  function masterLoop() {
+    const dt = 1 / 60;
+
+    // === 流体模式 ===
+    if (fluidActive) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 更新流体粒子
+      for (let i = 0; i < fluidParticles.length; i++) {
+        fluidParticles[i].update(
+          dt, fluidMouseX, fluidMouseY,
+          fluidPrevMouseX, fluidPrevMouseY,
+          fluidMouseDown, fluidFadeAlpha
+        );
+      }
+
+      // 绘制（additive blending 营造流光感）
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < fluidParticles.length; i++) {
+        fluidParticles[i].draw(ctx, fluidFadeAlpha);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+
+      // 渐隐处理
+      if (fluidFadeOut) {
+        fluidFadeAlpha -= 0.004;
+        if (fluidFadeAlpha <= 0) {
+          deactivateFluid();
+          animFrameId = null;
+          isAnimating = false;
+          return;
+        }
+      }
+
+      // 静默时也微更新 prevMouse 避免突然移动
+      if (!fluidMouseDown) {
+        fluidPrevMouseX += (fluidMouseX - fluidPrevMouseX) * 0.1;
+        fluidPrevMouseY += (fluidMouseY - fluidPrevMouseY) * 0.1;
+      }
+
+      animFrameId = requestAnimationFrame(masterLoop);
+      return;
+    }
+
+    // === 原有粒子/晃动模式 ===
+    // 粒子渲染
+    if (particles.length > 0) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.update();
+        p.draw(ctx);
+        if (p.isDead) particles.splice(i, 1);
+      }
+    } else if (!shakeActive) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // 弹簧物理
+    if (shakeActive || particles.length > 0) {
+      updateShake(dt);
+    }
+
+    // 静止时停止
+    if (!shakeActive && particles.length === 0) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      animFrameId = null;
+      isAnimating = false;
+      return;
+    }
+
+    animFrameId = requestAnimationFrame(masterLoop);
+  }
+
+  function ensureLoopRunning() {
+    if (!animFrameId) {
+      animFrameId = requestAnimationFrame(masterLoop);
+    }
+  }
+
+  // ========== 流体沙盒引擎 ==========
+  function initFluidParticles() {
+    fluidParticles = [];
+    // 以屏幕中心偏上为出生区域
+    const cx = canvas.width / 2;
+    const cy = canvas.height * 0.4;
+    const spreadR = Math.min(canvas.width, canvas.height) * 0.35;
+
+    for (let i = 0; i < FLUID_PARTICLE_COUNT; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = Math.random() * spreadR;
+      const x = cx + Math.cos(angle) * radius;
+      const y = cy + Math.sin(angle) * radius * 0.7;
+      const color = morandiColors[Math.floor(Math.random() * morandiColors.length)];
+      fluidParticles.push(new FluidParticle(x, y, color));
+    }
+  }
+
+  function activateFluid() {
+    fluidActive = true;
+    fluidFadeOut = false;
+    fluidFadeAlpha = 1;
+    fluidMouseDown = false;
+    fluidMouseX = canvas.width / 2;
+    fluidMouseY = canvas.height / 2;
+    fluidPrevMouseX = fluidMouseX;
+    fluidPrevMouseY = fluidMouseY;
+    fluidSessionDuration = 0;
+    initFluidParticles();
+
+    // 提示文案（不阻塞按钮，canvas 保持 pointer-events: none）
+    promptText.textContent = '指尖划过星沙，放空自己...';
+    promptText.style.opacity = '1';
+    hintText.textContent = '长按凝聚星沙 · 拖拽画圈 · 双击即刻消散';
+    hintText.style.opacity = '1';
+
+    // 启动 auto-idle 定时
+    resetFluidIdleTimer();
+
+    isAnimating = true;
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    animFrameId = requestAnimationFrame(masterLoop);
+  }
+
+  function deactivateFluid() {
+    fluidActive = false;
+    fluidFadeOut = false;
+    fluidFadeAlpha = 1;
+    fluidParticles = [];
+    fluidMouseDown = false;
+    if (fluidHoldTimer) { clearTimeout(fluidHoldTimer); fluidHoldTimer = null; }
+    fluidLastClickTime = 0;
+    clearTimeout(fluidInteractTimer);
+    fluidInteractTimer = null;
+
+    promptText.textContent = promptPool[Math.floor(Math.random() * promptPool.length)];
+    hintText.textContent = '';
+    hintText.style.opacity = '0';
+  }
+
+  function resetFluidIdleTimer() {
+    clearTimeout(fluidInteractTimer);
+    fluidFadeOut = false;
+    fluidFadeAlpha = Math.min(fluidFadeAlpha + 0.1, 1);
+    fluidInteractTimer = setTimeout(() => {
+      fluidFadeOut = true;
+    }, FLUID_IDLE_TIMEOUT);
+  }
+
+  // ---- 流体交互音效（轻灵水滴/风铃）----
+  let fluidAudioLastPlay = 0;
+  const FLUID_AUDIO_DEBOUNCE = 180; // ms
+
+  function playFluidInteractionSound(intensity) {
+    if (!audioCtx) return;
+    const now = performance.now();
+    if (now - fluidAudioLastPlay < FLUID_AUDIO_DEBOUNCE) return;
+    fluidAudioLastPlay = now;
+
+    const ctxNow = audioCtx.currentTime;
+    const vol = Math.min(intensity * 0.03, 0.07);
+    const decayTime = 0.8 + intensity * 0.6; // 0.8~1.4s 温暖余韵
+
+    // 五声音阶根音，按强度选不同音高，营造音乐盒/卡林巴感
+    const pentatonic = [261.6, 293.7, 329.6, 392.0, 440.0, 523.3, 587.3, 659.3];
+    const baseFreq = pentatonic[Math.floor(intensity * (pentatonic.length - 0.01))];
+
+    // === 主音（三角波，温暖饱满）===
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = baseFreq + (Math.random() - 0.5) * 3;
+
+    gain.gain.setValueAtTime(0, ctxNow);
+    gain.gain.linearRampToValueAtTime(vol, ctxNow + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctxNow + decayTime);
+
+    // === 五度泛音（增加音色厚度）===
+    const osc2 = audioCtx.createOscillator();
+    const gain2 = audioCtx.createGain();
+    osc2.type = 'sine';
+    osc2.frequency.value = baseFreq * 1.5;
+    gain2.gain.setValueAtTime(0, ctxNow);
+    gain2.gain.linearRampToValueAtTime(vol * 0.3, ctxNow + 0.04);
+    gain2.gain.exponentialRampToValueAtTime(0.001, ctxNow + decayTime * 1.1);
+
+    // === 高八度点缀（轻微灵气）===
+    const osc3 = audioCtx.createOscillator();
+    const gain3 = audioCtx.createGain();
+    osc3.type = 'sine';
+    osc3.frequency.value = baseFreq * 2.0;
+    gain3.gain.setValueAtTime(0, ctxNow);
+    gain3.gain.linearRampToValueAtTime(vol * 0.15, ctxNow + 0.05);
+    gain3.gain.exponentialRampToValueAtTime(0.001, ctxNow + decayTime * 0.8);
+
+    // 低通滤波（去刺耳高频，保留温暖中低频）
+    const lpFilter = audioCtx.createBiquadFilter();
+    lpFilter.type = 'lowpass';
+    lpFilter.frequency.value = 2000;
+    lpFilter.Q.value = 0.3;
+
+    // 轻微共鸣
+    const peakFilter = audioCtx.createBiquadFilter();
+    peakFilter.type = 'peaking';
+    peakFilter.frequency.value = baseFreq * 0.5;
+    peakFilter.Q.value = 2.0;
+    peakFilter.gain.value = 3;
+
+    osc.connect(peakFilter);
+    osc2.connect(peakFilter);
+    osc3.connect(peakFilter);
+    peakFilter.connect(lpFilter);
+    lpFilter.connect(gain);
+    lpFilter.connect(gain2);
+    lpFilter.connect(gain3);
+    gain.connect(audioCtx.destination);
+    gain2.connect(audioCtx.destination);
+    gain3.connect(audioCtx.destination);
+
+    osc.start(ctxNow);
+    osc2.start(ctxNow);
+    osc3.start(ctxNow);
+    osc.stop(ctxNow + decayTime);
+    osc2.stop(ctxNow + decayTime * 1.1);
+    osc3.stop(ctxNow + decayTime * 0.8);
+  }
+
+  // ---- 指针事件（长按聚集 · 双击消散）----
+  function handleFluidPointerDown(e) {
+    if (!fluidActive || fluidFadeOut) return;
+
+    const pos = getEventPos(e);
+    fluidMouseX = pos.x;
+    fluidMouseY = pos.y;
+    fluidPrevMouseX = fluidMouseX;
+    fluidPrevMouseY = fluidMouseY;
+
+    // 启动长按计时器（不立即聚集）
+    if (fluidHoldTimer) clearTimeout(fluidHoldTimer);
+    fluidHoldTimer = setTimeout(() => {
+      fluidMouseDown = true;
+      fluidHoldTimer = null;
+      playFluidInteractionSound(0.25);      // 凝聚触感音
+      resetFluidIdleTimer();
+    }, FLUID_HOLD_THRESHOLD);
+
+    if (e.cancelable) e.preventDefault();
+  }
+
+  function handleFluidPointerMove(e) {
+    if (!fluidActive || fluidFadeOut) return;
+    const pos = getEventPos(e);
+
+    // 长按等待期间轻微移动不取消
+    if (fluidHoldTimer) {
+      const ddx = pos.x - fluidMouseX;
+      const ddy = pos.y - fluidMouseY;
+      if (Math.sqrt(ddx * ddx + ddy * ddy) > 16) {
+        // 移动过大取消长按判定
+        clearTimeout(fluidHoldTimer);
+        fluidHoldTimer = null;
+      }
+    }
+
+    fluidPrevMouseX = fluidMouseX;
+    fluidPrevMouseY = fluidMouseY;
+    fluidMouseX = pos.x;
+    fluidMouseY = pos.y;
+
+    if (fluidMouseDown) {
+      const dx = fluidMouseX - fluidPrevMouseX;
+      const dy = fluidMouseY - fluidPrevMouseY;
+      const moveMag = Math.sqrt(dx * dx + dy * dy);
+      if (moveMag > 3) {
+        playFluidInteractionSound(Math.min(moveMag / 50, 1));
+      }
+      resetFluidIdleTimer();
+      if (e.cancelable) e.preventDefault();
+    }
+  }
+
+  function handleFluidPointerUp(e) {
+    if (!fluidActive) return;
+
+    // 取消长按计时器
+    if (fluidHoldTimer) {
+      clearTimeout(fluidHoldTimer);
+      fluidHoldTimer = null;
+
+      // 检测双击
+      const now = performance.now();
+      if (now - fluidLastClickTime < FLUID_DOUBLE_CLICK_WINDOW) {
+        // ===== 双击 → 即刻消散 =====
+        fluidLastClickTime = 0;
+        fluidFadeOut = true;
+        fluidFadeAlpha = 0.55;              // 快速消散起点
+        fluidMouseDown = false;
+        clearTimeout(fluidInteractTimer);    // 取消 idle 定时
+        showToast('星沙散落，归于宁静');
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+      fluidLastClickTime = now;
+    }
+
+    fluidMouseDown = false;
+    resetFluidIdleTimer();
+    if (e.cancelable) e.preventDefault();
+  }
+
+  function getEventPos(e) {
+    if (e.touches && e.touches.length > 0) {
+      return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }
+    if (e.changedTouches && e.changedTouches.length > 0) {
+      return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+    }
+    return { x: e.clientX, y: e.clientY };
+  }
+
+  // 绑定事件到 document（Canvas 保持 pointer-events: none）
+  document.addEventListener('mousedown', handleFluidPointerDown);
+  document.addEventListener('mousemove', handleFluidPointerMove);
+  document.addEventListener('mouseup', handleFluidPointerUp);
+  document.addEventListener('mouseleave', handleFluidPointerUp);
+  document.addEventListener('touchstart', handleFluidPointerDown, { passive: false });
+  document.addEventListener('touchmove', handleFluidPointerMove, { passive: false });
+  document.addEventListener('touchend', handleFluidPointerUp);
+  document.addEventListener('touchcancel', handleFluidPointerUp);
+
+  // ---------- Canvas 尺寸 ----------
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // ============================================================
+  //  电影级音频引擎 —— 四种直击心灵的音效预设
+  // ============================================================
+
+  let currentSoundIndex = Math.floor(Math.random() * 4);
+
+  const soundPresets = [
+    { name: '深海之息', desc: '沉静深邃 · 如入深海' },
+    { name: '晨光序曲', desc: '温柔明亮 · 万物初醒' },
+    { name: '星尘散落', desc: '空灵梦幻 · 如坠星河' },
+    { name: '空山回响', desc: '静谧悠远 · 山谷余音' },
+  ];
+
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  // ---- 共享混响链：模拟广阔空间感 ----
+  function createReverbSend(ctx) {
+    const input = ctx.createGain();
+    const output = ctx.createGain();
+    const dryGain = ctx.createGain();
+    const wetGain = ctx.createGain();
+
+    input.connect(dryGain);
+    dryGain.connect(output);
+    dryGain.gain.value = 0.65;
+
+    // 多抽头延迟模拟自然混响
+    const tapConfigs = [
+      { time: 0.031, gain: 0.28, cutoff: 4200 },
+      { time: 0.053, gain: 0.20, cutoff: 3400 },
+      { time: 0.077, gain: 0.15, cutoff: 2600 },
+      { time: 0.103, gain: 0.10, cutoff: 2000 },
+      { time: 0.131, gain: 0.07, cutoff: 1500 },
+      { time: 0.161, gain: 0.05, cutoff: 1100 },
+    ];
+
+    tapConfigs.forEach(cfg => {
+      const delay = ctx.createDelay(0.3);
+      delay.delayTime.value = cfg.time;
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.value = cfg.cutoff;
+      const gain = ctx.createGain();
+      gain.gain.value = cfg.gain;
+
+      input.connect(delay);
+      delay.connect(filt);
+      filt.connect(gain);
+      gain.connect(wetGain);
+      // 反馈回路
+      gain.connect(delay);
+    });
+
+    wetGain.gain.value = 0.35;
+    wetGain.connect(output);
+    return { input, output };
+  }
+
+  // ---- 白噪声缓冲 ----
+  function createNoiseBuffer(ctx, duration) {
+    const len = ctx.sampleRate * duration;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+
+  // ---- 辅助：创建音调 ----
+  function tone(ctx, dest, freq, type, start, attack, hold, release, peakGain) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    const t = start;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(peakGain, t + attack);
+    gain.gain.setValueAtTime(peakGain, t + attack + hold);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + attack + hold + release);
+    osc.connect(gain);
+    gain.connect(dest);
+    osc.start(t);
+    osc.stop(t + attack + hold + release + 0.1);
+  }
+
+  // ---- 辅助：低频振荡调制 ----
+  function lfoModulate(ctx, oscNode, freq, depth, lfoRate, start, duration) {
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.value = lfoRate;
+    lfoGain.gain.value = depth;
+    lfo.connect(lfoGain);
+    lfoGain.connect(oscNode.frequency);
+    lfo.start(start);
+    lfo.stop(start + duration);
+  }
+
+  // ========== 预设 1：深海之息（沉静深邃）==========
+  function playOceanBreath(ctx, reverb) {
+    const now = ctx.currentTime;
+    const dur = 4.5;
+
+    // 深层低音垫 —— A1, A2 八度，缓慢呼吸感
+    tone(ctx, reverb.input, 55, 'sine', now, 0.8, 2.5, 1.2, 0.09);
+    tone(ctx, reverb.input, 110, 'sine', now + 0.1, 0.7, 2.8, 1.0, 0.07);
+
+    // 中频泛音 —— 大三度 + 五度
+    tone(ctx, reverb.input, 164.81, 'triangle', now + 0.3, 1.0, 2.2, 1.0, 0.05);
+    tone(ctx, reverb.input, 220, 'triangle', now + 0.4, 1.0, 2.0, 1.2, 0.04);
+
+    // 极低频震颤
+    tone(ctx, reverb.input, 27.5, 'sine', now, 1.2, 2.5, 0.8, 0.06);
+
+    // 滤波噪声 —— 模拟深海水流
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = createNoiseBuffer(ctx, dur);
+    const noiseFilt = ctx.createBiquadFilter();
+    noiseFilt.type = 'lowpass';
+    noiseFilt.frequency.setValueAtTime(200, now);
+    noiseFilt.frequency.linearRampToValueAtTime(800, now + 2.5);
+    noiseFilt.frequency.linearRampToValueAtTime(200, now + 3.5);
+    noiseFilt.Q.value = 0.3;
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.015, now);
+    noiseGain.gain.linearRampToValueAtTime(0.025, now + 1.5);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    noiseSrc.connect(noiseFilt);
+    noiseFilt.connect(noiseGain);
+    noiseGain.connect(reverb.input);
+    noiseSrc.start(now);
+    noiseSrc.stop(now + dur);
+  }
+
+  // ========== 预设 2：晨光序曲（温柔明亮）==========
+  function playDawnPrelude(ctx, reverb) {
+    const now = ctx.currentTime;
+    const dur = 3.8;
+
+    // C 大七和弦 —— 希望感
+    const chord = [261.63, 329.63, 392.00, 493.88]; // C4, E4, G4, B4
+    chord.forEach((f, i) => {
+      tone(ctx, reverb.input, f, 'sine', now + i * 0.08, 0.5 + i * 0.15, 1.5, 1.5 + i * 0.3, 0.045);
+    });
+
+    // 高音星光 —— 八度上的泛音
+    const sparkles = [784, 987.77, 1174.66, 1318.51, 1567.98];
+    sparkles.forEach((f, i) => {
+      tone(ctx, reverb.input, f, 'triangle', now + 1.0 + i * 0.18, 0.04, 0.3, 2.0, 0.025 + Math.random() * 0.02);
+    });
+
+    // 温暖弦乐感 —— 稍失谐叠加
+    chord.forEach(f => {
+      tone(ctx, reverb.input, f - 1.5, 'triangle', now + 0.2, 0.8, 1.2, 1.8, 0.02);
+      tone(ctx, reverb.input, f + 1.5, 'triangle', now + 0.2, 0.8, 1.2, 1.8, 0.02);
+    });
+  }
+
+  // ========== 预设 3：星尘散落（空灵梦幻）==========
+  function playStardustFall(ctx, reverb) {
+    const now = ctx.currentTime;
+    const dur = 4.2;
+
+    // 极高音域铃音 —— 五声音阶
+    const penta = [880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093, 2349.32, 2637];
+    for (let i = 0; i < 16; i++) {
+      const f = penta[Math.floor(Math.random() * penta.length)];
+      const start = now + Math.random() * 2.5;
+      tone(ctx, reverb.input, f, 'sine', start, 0.03, 0.2, 2.5 + Math.random(), 0.03 + Math.random() * 0.03);
+    }
+
+    // 缓慢打开的低通滤波垫底
+    const padFreqs = [220, 329.63, 392];
+    padFreqs.forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filt = ctx.createBiquadFilter();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(200, now);
+      filt.frequency.exponentialRampToValueAtTime(6000, now + 2.5);
+      filt.Q.value = 0.3;
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.035, now + 1.5);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(filt);
+      filt.connect(gain);
+      gain.connect(reverb.input);
+      osc.start(now);
+      osc.stop(now + dur);
+    });
+
+    // 柔和噪声 —— 星尘质感
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = createNoiseBuffer(ctx, dur);
+    const nf = ctx.createBiquadFilter();
+    nf.type = 'highpass';
+    nf.frequency.value = 3000;
+    nf.Q.value = 0.2;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.006, now);
+    ng.gain.linearRampToValueAtTime(0.012, now + 1.0);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    noiseSrc.connect(nf);
+    nf.connect(ng);
+    ng.connect(reverb.input);
+    noiseSrc.start(now);
+    noiseSrc.stop(now + dur);
+  }
+
+  // ========== 预设 4：空山回响（静谧悠远）==========
+  function playMountainEcho(ctx, reverb) {
+    const now = ctx.currentTime;
+    const dur = 5.0;
+
+    // 极简单音 —— D4，如一滴水落入深谷
+    const rootFreq = 293.66;
+
+    // 主音 —— 极慢起音
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = rootFreq;
+
+    // 添加微妙颤音
+    const vibrato = ctx.createOscillator();
+    const vibratoGain = ctx.createGain();
+    vibrato.frequency.value = 4.5; // 缓慢颤音
+    vibratoGain.gain.value = 2.5;
+    vibrato.connect(vibratoGain);
+    vibratoGain.connect(osc.frequency);
+    vibrato.start(now);
+    vibrato.stop(now + dur);
+
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.08, now + 1.2);
+    gain.gain.setValueAtTime(0.08, now + 2.2);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    osc.connect(gain);
+    gain.connect(reverb.input);
+    osc.start(now);
+    osc.stop(now + dur);
+
+    // 泛音列 —— 八度 + 十二度
+    tone(ctx, reverb.input, rootFreq * 2, 'sine', now + 0.6, 1.0, 1.2, 2.0, 0.03);
+    tone(ctx, reverb.input, rootFreq * 3, 'sine', now + 1.0, 1.2, 0.8, 2.5, 0.02);
+
+    // 远方的回响 —— 延迟约 1.5 秒
+    tone(ctx, reverb.input, rootFreq, 'triangle', now + 1.8, 0.3, 0.4, 2.8, 0.025);
+    tone(ctx, reverb.input, rootFreq * 2, 'triangle', now + 2.2, 0.3, 0.3, 2.5, 0.018);
+  }
+
+  // ---- 主入口：播放当前音效 ----
+  function playDissolveSound() {
+    if (!audioCtx) return;
+
+    // 创建混响链
+    const reverb = createReverbSend(audioCtx);
+    reverb.output.connect(audioCtx.destination);
+
+    const presetName = soundPresets[currentSoundIndex].name;
+    switch (currentSoundIndex) {
+      case 0: playOceanBreath(audioCtx, reverb); break;
+      case 1: playDawnPrelude(audioCtx, reverb); break;
+      case 2: playStardustFall(audioCtx, reverb); break;
+      case 3: playMountainEcho(audioCtx, reverb); break;
+    }
+
+    return presetName;
+  }
+
+  // ---- 切换音效 ----
+  function cycleSoundPreset() {
+    currentSoundIndex = (currentSoundIndex + 1) % soundPresets.length;
+    const preset = soundPresets[currentSoundIndex];
+    document.getElementById('soundPresetName').textContent = preset.name;
+    showToast(`${preset.name}  ·  ${preset.desc}`);
+  }
+
+  // ---------- 粒子类 ----------
+  class Particle {
+    constructor(x, y, color) {
+      this.x = x;
+      this.y = y;
+      this.vx = (Math.random() - 0.5) * 1.8;
+      this.vy = -(Math.random() * 2.2 + 0.6);
+      this.life = 1;
+      this.decay = Math.random() * 0.006 + 0.003;
+      this.size = Math.random() * 3.5 + 1.5;
+      this.color = color;
+      this.phase = Math.random() * Math.PI * 2;
+      this.amplitude = Math.random() * 0.6 + 0.2;
+      this.frequency = Math.random() * 0.04 + 0.015;
+      this.opacityBoost = Math.random() * 0.3;
+      this.shape = Math.random() < 0.2 ? 'oval' : 'circle'; // 少数椭圆模拟蒲公英
+    }
+
+    update() {
+      this.x += this.vx + Math.sin(this.phase) * this.amplitude;
+      this.y += this.vy;
+      this.phase += this.frequency;
+      this.life -= this.decay;
+      // 远离后减速
+      if (this.life < 0.5) {
+        this.vy *= 0.995;
+      }
+    }
+
+    draw(ctx) {
+      const alpha = Math.min(this.life + this.opacityBoost, 1) * 0.85;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = this.color;
+
+      if (this.shape === 'oval') {
+        ctx.beginPath();
+        ctx.ellipse(this.x, this.y, this.size * 0.7, this.size * 2.2, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size * (0.6 + this.life * 0.4), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 光晕
+      if (this.life > 0.4) {
+        ctx.globalAlpha = alpha * 0.25;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size * 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    get isDead() {
+      return this.life <= 0;
+    }
+  }
+
+  // ========== 流体粒子类（后爽感沙盒）==========
+  class FluidParticle {
+    constructor(x, y, color) {
+      this.x = x;
+      this.y = y;
+      this.vx = 0;
+      this.vy = 0;
+      this.ox = x; // 原始出生点
+      this.oy = y;
+      this.color = color;
+      this.size = Math.random() * 2.8 + 1.5;
+      this.phase = Math.random() * Math.PI * 2;
+      this.phaseSpeed = Math.random() * 0.03 + 0.01;
+      this.wanderAmp = Math.random() * 0.4 + 0.1;
+    }
+
+    update(dt, mx, my, pmx, pmy, mouseDown, fadeAlpha) {
+      const dx = mx - this.x;
+      const dy = my - this.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+
+      // 手指/鼠标力场
+      if (mouseDown && dist < FLUID_INTERACTION_RADIUS) {
+        const force = (1 - dist / FLUID_INTERACTION_RADIUS) * 3.5;
+        const normX = dx / (dist + 0.001);
+        const normY = dy / (dist + 0.001);
+
+        // 手指移动方向的拖拽力 + 切线涡流
+        const moveDx = mx - pmx;
+        const moveDy = my - pmy;
+        const moveMag = Math.sqrt(moveDx * moveDx + moveDy * moveDy);
+
+        // 主吸引力
+        this.vx += normX * force * 0.8;
+        this.vy += normY * force * 0.8;
+
+        // 涡流（垂直方向）
+        if (moveMag > 0.5) {
+          const tangentX = -dy / (dist + 0.001);
+          const tangentY = dx / (dist + 0.001);
+          const swirlStrength = Math.min(moveMag * 0.05, 1.2);
+          this.vx += tangentX * swirlStrength * force;
+          this.vy += tangentY * swirlStrength * force;
+        }
+
+        // 靠近中心时微小排斥（避免堆积）
+        if (dist < 20) {
+          this.vx -= normX * 0.6;
+          this.vy -= normY * 0.6;
+        }
+      }
+
+      // 随机游走（有机感）
+      this.phase += this.phaseSpeed;
+      this.vx += Math.sin(this.phase * 2.3) * this.wanderAmp * 0.04;
+      this.vy += Math.cos(this.phase * 1.7) * this.wanderAmp * 0.04;
+
+      // 向出生点微弱的归位力（防止散太远）
+      const homeDx = this.ox - this.x;
+      const homeDy = this.oy - this.y;
+      const homeDist = Math.sqrt(homeDx * homeDx + homeDy * homeDy);
+      if (homeDist > 200) {
+        this.vx += homeDx * 0.0002;
+        this.vy += homeDy * 0.0002;
+      }
+
+      // 阻尼
+      this.vx *= 0.975;
+      this.vy *= 0.975;
+
+      // 速度限制
+      const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+      if (speed > 6) {
+        this.vx = (this.vx / speed) * 6;
+        this.vy = (this.vy / speed) * 6;
+      }
+
+      // 更新位置
+      this.x += this.vx;
+      this.y += this.vy;
+
+      // 边界反弹（软）
+      if (this.x < -20) this.x = canvas.width + 20;
+      if (this.x > canvas.width + 20) this.x = -20;
+      if (this.y < -20) this.y = canvas.height + 20;
+      if (this.y > canvas.height + 20) this.y = -20;
+    }
+
+    draw(ctx, alpha) {
+      ctx.save();
+      const a = alpha * 0.75;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = this.color;
+
+      // 核心
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 光晕
+      ctx.globalAlpha = a * 0.22;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size * 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 外层柔光
+      ctx.globalAlpha = a * 0.08;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size * 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  // ---------- 粒子系统（保留消散粒子 + 打字粒子）----------
+  function spawnParticlesFromElement(el, text) {
+    const rect = el.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const spreadX = rect.width * 0.45;
+    const spreadY = rect.height * 0.3;
+    const count = Math.min(text.length * 5 + 20, 180);
+
+    for (let i = 0; i < count; i++) {
+      const x = cx + (Math.random() - 0.5) * spreadX * 2;
+      const y = cy + (Math.random() - 0.5) * spreadY * 2;
+      const color = morandiColors[Math.floor(Math.random() * morandiColors.length)];
+      particles.push(new Particle(x, y, color));
+    }
+  }
+
+  function startParticleAnimation(el, text) {
+    particles = [];
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    spawnParticlesFromElement(el, text);
+    isAnimating = true;
+    animFrameId = requestAnimationFrame(masterLoop);
+  }
+
+  // ---------- 气泡管理 ----------
+  function createBubble(text, date) {
+    // 优先使用用户选择的情绪，否则自动检测
+    const emotionInfo = selectedEmotion
+      ? { color: selectedEmotion.color, glow: selectedEmotion.glow, emotion: selectedEmotion.label }
+      : detectEmotionColor(text);
+    const color = emotionInfo.color; // 气泡与星空星辰统一使用情绪色
+    const id = Date.now() + Math.random();
+    const bubble = { id, text, date, color, emotionColor: emotionInfo.color, emotionGlow: emotionInfo.glow, emotionLabel: emotionInfo.emotion };
+    bubbleData.push(bubble);
+    return bubble;
+  }
+
+  function renderBubble(bubble) {
+    const bubbleEl = document.createElement('div');
+    bubbleEl.className = 'bubble-appear bubble-float bubble-item flex-shrink-0 cursor-pointer relative group';
+    bubbleEl.setAttribute('data-id', bubble.id);
+    bubbleEl.innerHTML = `
+      <div class="w-16 h-16 rounded-full flex items-center justify-center shadow-lg transition-all duration-500 group-hover:scale-110 group-hover:shadow-xl"
+           style="background: ${bubble.color}; box-shadow: 0 8px 24px ${bubble.color}40, 0 2px 6px rgba(140,130,120,0.06);">
+        <span class="text-white/60 text-2xl font-serif font-light select-none"
+              style="font-family: 'Noto Serif SC', serif;">·</span>
+      </div>
+      <div class="absolute -bottom-6 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap">
+        <span class="text-[10px] tracking-wider px-2 py-0.5 rounded-full bg-white/60 backdrop-blur-sm"
+              style="color: #A89880;">${bubble.date}</span>
+      </div>
+    `;
+
+    bubbleEl.addEventListener('click', () => openShareCard(bubble));
+    bubblesContainer.appendChild(bubbleEl);
+    updateBubbleCount();
+    updateBubbleDots();
+
+    // 自动滚到最新气泡
+    setTimeout(() => {
+      bubblesContainer.scrollTo({ left: bubblesContainer.scrollWidth, behavior: 'smooth' });
+    }, 100);
+
+    // 涟漪触发
+    setTimeout(() => {
+      const inner = bubbleEl.querySelector('.rounded-full');
+      if (inner) {
+        inner.style.transform = 'scale(1.08)';
+        setTimeout(() => { inner.style.transform = 'scale(1)'; }, 200);
+      }
+    }, 50);
+  }
+
+  function updateBubbleCount() {
+    const count = bubbleData.length;
+    if (count > 0) {
+      bubbleCountEl.textContent = `已放下 ${count} 份情绪`;
+      bubbleCountEl.style.opacity = '1';
+    } else {
+      bubbleCountEl.style.opacity = '0';
+      bubbleDots.style.opacity = '0';
+    }
+  }
+
+  // ---------- 情绪胶囊选择器 ----------
+  function renderEmotionChips() {
+    const container = document.getElementById('emotionChips');
+    container.innerHTML = '';
+
+    // 「不选择」胶囊
+    const noneChip = document.createElement('span');
+    noneChip.className = 'emotion-chip none' + (selectedEmotion === null ? ' active' : '');
+    noneChip.innerHTML = '自动感知';
+    noneChip.addEventListener('click', () => selectEmotion(null));
+    container.appendChild(noneChip);
+
+    for (const opt of emotionOptions) {
+      const chip = document.createElement('span');
+      chip.className = 'emotion-chip' + (selectedEmotion && selectedEmotion.id === opt.id ? ' active' : '');
+      chip.innerHTML = `<span class="ec-dot" style="background:${opt.color};"></span>${opt.label}`;
+      chip.addEventListener('click', () => selectEmotion(opt));
+      container.appendChild(chip);
+    }
+  }
+
+  function selectEmotion(opt) {
+    selectedEmotion = opt;
+    renderEmotionChips();
+  }
+
+  // ---------- 气泡滚动圆点指示器 ----------
+  function updateBubbleDots() {
+    const count = bubbleData.length;
+    bubbleDots.innerHTML = '';
+    if (count <= 1) { bubbleDots.style.opacity = '0'; return; }
+    bubbleDots.style.opacity = '1';
+
+    for (let i = 0; i < count; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      if (i === count - 1) dot.classList.add('active');
+      dot.addEventListener('click', () => {
+        const children = bubblesContainer.children;
+        if (children[i]) {
+          children[i].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      });
+      bubbleDots.appendChild(dot);
+    }
+  }
+
+  function syncBubbleDot() {
+    const dots = bubbleDots.querySelectorAll('.dot');
+    if (dots.length === 0) return;
+    const children = bubblesContainer.children;
+    if (children.length === 0) return;
+
+    const containerRect = bubblesContainer.getBoundingClientRect();
+    const centerX = containerRect.left + containerRect.width / 2;
+
+    let closestIndex = 0;
+    let closestDist = Infinity;
+    for (let i = 0; i < children.length; i++) {
+      const rect = children[i].getBoundingClientRect();
+      const childCenter = rect.left + rect.width / 2;
+      const dist = Math.abs(childCenter - centerX);
+      if (dist < closestDist) { closestDist = dist; closestIndex = i; }
+    }
+
+    dots.forEach((d, i) => {
+      d.classList.toggle('active', i === closestIndex);
+    });
+  }
+
+  bubblesContainer.addEventListener('scroll', syncBubbleDot, { passive: true });
+
+  // 滚轮纵向 → 横向转换
+  bubblesContainer.addEventListener('wheel', (e) => {
+    if (bubbleData.length <= 1) return;
+    e.preventDefault();
+    bubblesContainer.scrollBy({ left: e.deltaY * 1.5, behavior: 'auto' });
+  }, { passive: false });
+
+  // ---------- 分享海报卡片 ----------
+  function openShareCard(bubble) {
+    // 填入情绪文本
+    cardQuote.textContent = bubble.text;
+    // 重置所有入场动画
+    cardQuote.classList.remove('poster-quote');
+    posterGlassContainer.classList.remove('poster-glass-container');
+    posterFreq.classList.remove('poster-freq');
+    void cardQuote.offsetWidth;
+    cardQuote.classList.add('poster-quote');
+    posterGlassContainer.classList.add('poster-glass-container');
+    posterFreq.classList.add('poster-freq');
+
+    // 生成精确时间
+    const now = new Date();
+    const y = now.getFullYear();
+    const mo = (now.getMonth() + 1).toString().padStart(2, '0');
+    const d = now.getDate().toString().padStart(2, '0');
+    const h = now.getHours().toString().padStart(2, '0');
+    const mi = now.getMinutes().toString().padStart(2, '0');
+    posterTime.textContent = `${y}.${mo}.${d} ${h}:${mi}`;
+
+    // 生成序列号（基于当前时间戳的伪随机编号）
+    const seed = Math.floor(Date.now() / 1000) % 999999 + 1;
+    const serial = seed.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    posterSerial.innerHTML = `NO. ${serial}<br>颗散落的星辰`;
+
+    // 卡片入场
+    shareModal.style.opacity = '1';
+    shareModal.style.pointerEvents = 'auto';
+    shareCardInner.style.transform = 'scale(1)';
+    shareCardInner.style.opacity = '1';
+
+    // 默认显示落日留白
+    switchPosterSkin('sunset');
+
+    initAudio();
+  }
+
+  function closeShareCard() {
+    shareCardInner.style.transform = 'scale(0.95)';
+    shareCardInner.style.opacity = '0';
+    shareModal.style.opacity = '0';
+    shareModal.style.pointerEvents = 'none';
+  }
+
+  // ---------- 皮肤切换 ----------
+  function switchPosterSkin(skinName) {
+    const skin = posterSkins[skinName];
+    if (!skin) return;
+    currentPosterSkin = skinName;
+
+    // 切换背景层
+    posterBgLayers.forEach((el, idx) => {
+      el.style.opacity = idx === skin.layerIndex ? '1' : '0';
+    });
+
+    // 切换容器兜底背景色（防止 html2canvas 导出透明）
+    shareCardInner.style.backgroundColor = skinName === 'sunset' ? '#FDE8E4'
+      : skinName === 'tundra' ? '#2C3E35' : '#EFECE6';
+
+    // 切换文字颜色 —— 所有文字层元件
+    const colorRule = skin.text;
+    cardQuote.style.color = colorRule;
+    posterTime.style.color = colorRule;
+    posterAnxScale.style.color = colorRule;
+    posterFreq.style.color = colorRule;
+    posterSerial.style.color = colorRule;
+    posterStamp.style.color = colorRule;
+
+    // 切换暗角
+    posterVignette.style.boxShadow = skin.vignette;
+
+    // 切换流体球体渐变
+    if (posterFluidOrb) posterFluidOrb.style.background = skin.orbBg;
+
+    // 切换巨型光晕
+    if (posterHaloTL) posterHaloTL.style.background = skin.haloTL;
+    if (posterHaloBR) posterHaloBR.style.background = skin.haloBR;
+
+    // 切换磨砂玻璃容器微调（深浅皮肤适配）
+    if (posterGlassContainer) {
+      if (skinName === 'tundra') {
+        posterGlassContainer.style.borderColor = 'rgba(255,255,255,0.12)';
+        posterGlassContainer.style.boxShadow = 'inset 0 0 80px rgba(255,255,255,0.06), 0 8px 32px rgba(0,0,0,0.08)';
+      } else {
+        posterGlassContainer.style.borderColor = 'rgba(255,255,255,0.20)';
+        posterGlassContainer.style.boxShadow = 'inset 0 0 80px rgba(255,255,255,0.12), 0 8px 32px rgba(0,0,0,0.04)';
+      }
+    }
+
+    // 切换关闭按钮/操作按钮颜色
+    const closeBtn = document.getElementById('closeModal');
+    if (closeBtn) closeBtn.style.color = colorRule;
+    document.querySelectorAll('.poster-action-btn').forEach(btn => {
+      btn.style.color = colorRule;
+      btn.style.borderColor = colorRule;
+    });
+
+    // 切换指示器高亮
+    document.querySelectorAll('.poster-skin-dot').forEach(dot => {
+      dot.classList.toggle('active', dot.dataset.skin === skinName);
+      // 激活态的外圈颜色跟随当前皮肤
+      if (dot.dataset.skin === skinName) {
+        dot.style.setProperty('--dot-active-ring', skin.dotBorder);
+      }
+    });
+  }
+
+  // 皮肤切换按钮事件
+  document.querySelectorAll('.poster-skin-dot').forEach(dot => {
+    dot.addEventListener('click', (e) => {
+      e.stopPropagation();
+      switchPosterSkin(dot.dataset.skin);
+    });
+  });
+
+  // ========== 左右滑动切换皮肤（触屏 + 鼠标拖拽） ==========
+  (function setupSwipe() {
+    const skinOrder = ['sunset', 'tundra', 'kyoto'];
+    let startX = 0, startTime = 0, swiping = false;
+
+    function getPos(e) {
+      return e.touches ? e.touches[0].clientX : e.clientX;
+    }
+
+    function onStart(e) {
+      // 只在海报卡片区域触发（排除按钮点击）
+      if (e.target.closest('.poster-skin-dot') ||
+          e.target.closest('.poster-action-btn') ||
+          e.target.closest('.poster-close-btn')) return;
+      startX = getPos(e);
+      startTime = Date.now();
+      swiping = true;
+    }
+
+    function onEnd(e) {
+      if (!swiping) return;
+      swiping = false;
+      const endX = getPos(e.changedTouches ? e.changedTouches[0] : e);
+      const dx = endX - startX;
+      const dt = Date.now() - startTime;
+      const velocity = Math.abs(dx) / dt;
+
+      // 滑动距离 > 50px 或快速轻扫（速度 > 0.3 px/ms 且距离 > 20px）
+      if (Math.abs(dx) > 50 || (velocity > 0.3 && Math.abs(dx) > 20)) {
+        const curIdx = skinOrder.indexOf(currentPosterSkin);
+        if (dx < 0) {
+          // 左滑 → 下一张
+          const nextIdx = (curIdx + 1) % skinOrder.length;
+          switchPosterSkin(skinOrder[nextIdx]);
+        } else {
+          // 右滑 → 上一张
+          const prevIdx = (curIdx - 1 + skinOrder.length) % skinOrder.length;
+          switchPosterSkin(skinOrder[prevIdx]);
+        }
+      }
+    }
+
+    shareCardInner.addEventListener('touchstart', onStart, { passive: true });
+    shareCardInner.addEventListener('touchend', onEnd);
+    shareCardInner.addEventListener('mousedown', onStart);
+    shareCardInner.addEventListener('mouseup', onEnd);
+    // 防止鼠标拖拽选中文本
+    shareCardInner.addEventListener('selectstart', (e) => {
+      if (swiping) e.preventDefault();
+    });
+  })();
+
+  closeModalBtn.addEventListener('click', closeShareCard);
+  shareModal.addEventListener('click', (e) => {
+    if (e.target === shareModal) closeShareCard();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeShareCard();
+  });
+
+  // ---------- 海报分享 / 保存 ----------
+  document.querySelectorAll('.poster-action-btn').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const platform = btn.dataset.platform;
+      const quote = cardQuote.textContent;
+
+      if (platform === '保存图片') {
+        showToast('正在生成海报…');
+        await capturePosterAsImage();
+        return;
+      }
+
+      if (platform === 'AI疗愈图') {
+        btn.disabled = true;
+        btn.style.opacity = '0.6';
+        btn.innerHTML = '<span class="spinner"></span> AI生成中…';
+        showToast('正在召唤疗愈画面（约 15-30 秒）…');
+
+        const result = await generateHealingImage(quote);
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> AI疗愈图';
+
+        if (result.success) {
+          // 打开 AI 生成的疗愈图（新标签页，用户可自行保存）
+          window.open(result.imageUrl, '_blank');
+          showToast('疗愈图已生成，请在新标签页查看/保存');
+        } else {
+          showToast(`生成失败：${result.error}`);
+        }
+        return;
+      }
+
+      // 尝试 Web Share API
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'MoodLapse · 情绪留白',
+            text: `「${quote}」—— 来自 MoodLapse 情绪留白`,
+          });
+        } catch (_) {}
+      }
+
+      // 兜底：复制
+      const shareText = `「${quote}」—— 来自 MoodLapse 情绪留白`;
+      try {
+        await navigator.clipboard.writeText(shareText);
+        showToast(`已复制，分享至${platform}吧`);
+      } catch (_) {
+        showToast(`分享至${platform}`);
+      }
+
+      closeShareCard();
+    });
+  });
+
+  // ---------- 海报截图保存 ----------
+  async function capturePosterAsImage() {
+    try {
+      // 使用 html2canvas 动态加载
+      if (typeof html2canvas === 'undefined') {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      }
+
+      const cardEl = document.getElementById('shareCardInner');
+      // 暂时隐藏皮肤切换器和操作按钮以获得纯净海报
+      const switcherEl = cardEl.querySelector('.poster-skin-switcher');
+      const actionsEl = cardEl.querySelector('.poster-action-bar');
+      if (switcherEl) switcherEl.style.visibility = 'hidden';
+      if (actionsEl) actionsEl.style.visibility = 'hidden';
+
+      const closeBtn = document.getElementById('closeModal');
+      if (closeBtn) closeBtn.style.visibility = 'hidden';
+
+      const bgColors = {
+        sunset: '#FDE8E4',
+        tundra: '#2C3E35',
+        kyoto: '#EFECE6'
+      };
+      const canvas = await html2canvas(cardEl, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: bgColors[currentPosterSkin] || '#FDE8E4',
+      });
+
+      // 恢复元素
+      if (switcherEl) switcherEl.style.visibility = '';
+      if (actionsEl) actionsEl.style.visibility = '';
+      if (closeBtn) closeBtn.style.visibility = '';
+
+      // 下载图片
+      const link = document.createElement('a');
+      link.download = `MoodLapse_${new Date().toISOString().slice(0,10)}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+
+      showToast('海报已保存');
+    } catch (err) {
+      console.warn('海报截图失败:', err);
+      // 降级：提示用户截图
+      showToast('请截图保存当前海报');
+    }
+  }
+
+  // ---------- AI 疗愈图生成 ----------
+  const JIMENG_API = 'https://vasuki-123-d0gwpzr37e2d36806-1461176470.ap-shanghai.app.tcloudbase.com/heal';
+
+  async function generateHealingImage(userText) {
+    try {
+      const res = await fetch(JIMENG_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userText })
+      });
+
+      // 先处理 HTTP 错误状态码
+      if (!res.ok) {
+        let detail = '';
+        try { const errBody = await res.json(); detail = errBody.message || ''; } catch (_) {}
+        throw new Error(detail || `服务器错误 (HTTP ${res.status})`);
+      }
+
+      const data = await res.json();
+      if (data.code === 0 && data.data && data.data.imageUrl) {
+        return { success: true, imageUrl: data.data.imageUrl };
+      } else {
+        return { success: false, error: data.message || '服务器返回异常' };
+      }
+    } catch (err) {
+      console.error('AI 疗愈图生成失败:', err);
+      return { success: false, error: err.message || '网络请求失败，请检查连接' };
+    }
+  }
+
+  // ---------- Toast ----------
+  let toastTimer;
+  function showToast(msg) {
+    clearTimeout(toastTimer);
+    toast.textContent = msg;
+    toast.classList.remove('toast-out');
+    toast.classList.add('toast-in');
+    toast.style.opacity = '1';
+    toast.style.pointerEvents = 'auto';
+
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('toast-in');
+      toast.classList.add('toast-out');
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.pointerEvents = 'none';
+      }, 400);
+    }, 2200);
+  }
+
+  // ---------- 核心：消散动作 ----------
+  function dissipate() {
+    const text = input.value.trim();
+    if (!text || isAnimating) return;
+
+    // 如果流体模式活跃，先退出
+    if (fluidActive) {
+      deactivateFluid();
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+      isAnimating = false;
+    }
+
+    initAudio();
+
+    currentDissolveText = text;
+
+    // 0. 停止堆积晃动，展示文字渐隐前最后的"沉重"
+    shakeState.x = 0; shakeState.y = 0;
+    shakeState.vx = 0; shakeState.vy = 0;
+    shakeActive = false;
+    if (inputWrapper) {
+      inputWrapper.style.transform = '';
+      inputWrapper.style.filter = '';
+    }
+    charDisplay.innerHTML = '';
+    prevText = '';
+
+    // 1. 文本渐隐（在透明 input 上展示，charDisplay 已清空防止双重显示）
+    input.style.color = '#6B625A'; // 临时恢复可见
+    input.classList.add('text-dissolve');
+
+    // 2. 粒子动画
+    startParticleAnimation(input, text);
+
+    // 3. 电影级音效 + 提示当前音景
+    const playedPreset = playDissolveSound();
+    showToast(`${playedPreset} · 正在消散...`);
+
+    // 4. 自动轮换到下一个音效（下次消散时使用）
+    cycleSoundPreset();
+
+    // 5. 禁用交互
+    dissipateBtn.disabled = true;
+    input.disabled = true;
+    promptText.style.opacity = '0.4';
+
+    // 6. 消散粒子结束 → 激活流体沙盒
+    setTimeout(() => {
+      // 清空消散粒子
+      particles = [];
+
+      // 清空输入
+      input.value = '';
+      input.style.color = 'transparent';
+      input.classList.remove('text-dissolve');
+      input.disabled = false;
+      updateCharCount();
+      dissipateBtn.disabled = true;
+
+      // 创建气泡
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日`;
+      const bubble = createBubble(currentDissolveText, dateStr);
+      renderBubble(bubble);
+
+      // 匿名加入共鸣海（消散后数秒汇入）
+      scheduleResonanceContribution(currentDissolveText, bubble.emotionColor);
+
+      // 显示提示
+      if (bubbleData.length === 1) {
+        hintText.textContent = '点击下方气泡，查看你的情绪卡片';
+        hintText.style.opacity = '1';
+      }
+
+      // === 激活流体沙盒（后爽感）===
+      if (!starryActive) {
+        showToast('指尖划过星沙，放空自己');
+        activateFluid();
+      }
+
+      currentDissolveText = '';
+    }, 2500);
+  }
+
+  // ---------- 输入监听（堆积爽效果）----------
+  function updateCharCount() {
+    const len = input.value.length;
+    charCount.textContent = `${len} / 140`;
+    charCount.style.color = len > 120 ? '#D4A89A' : len > 80 ? '#C4BAAF' : '#C4BAAF';
+    dissipateBtn.disabled = len === 0 || isAnimating;
+
+    // 字数越多，微颤越明显
+    if (len > 80) {
+      charCount.style.animation = 'charMicroShiver 2s ease-in-out infinite';
+    } else {
+      charCount.style.animation = '';
+    }
+  }
+
+  function handleInput() {
+    const now = performance.now();
+
+    // 如果流体模式活跃，用户重新打字 → 退出流体
+    if (fluidActive) {
+      deactivateFluid();
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+      isAnimating = false;
+    }
+
+    // 打字速度追踪
+    if (lastKeyTime > 0) {
+      typingSpeed = now - lastKeyTime;
+    }
+    lastKeyTime = now;
+
+    // 慢速打字衰减速度
+    if (typingSpeed > 800) typingSpeed = 999;
+
+    updateCharCount();
+
+    // 渲染字符层（逐个字符掉落动画）
+    renderCharDisplay(input.value);
+
+    // 快速打字迸发粒子
+    if (typingSpeed < 350) {
+      spawnTypingParticles();
+    }
+
+    // 启动主循环
+    ensureLoopRunning();
+  }
+
+  input.addEventListener('input', handleInput);
+
+  // 输入时按回删也要更新字符层
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (input.value.trim() && !isAnimating) {
+        dissipate();
+      }
+    }
+    // Backspace/Delete 延迟更新
+    if (e.key === 'Backspace' || e.key === 'Delete') {
+      const now = performance.now();
+      if (lastKeyTime > 0) typingSpeed = now - lastKeyTime;
+      lastKeyTime = now;
+      setTimeout(() => {
+        renderCharDisplay(input.value);
+        updateCharCount();
+      }, 0);
+    }
+  });
+
+  dissipateBtn.addEventListener('click', dissipate);
+
+  // ========== 星河 · 共鸣海 ==========
+  const resonanceCanvas = document.getElementById('resonanceCanvas');
+  const resCtx = resonanceCanvas.getContext('2d');
+
+  // 匿名种子数据（从云端实时加载，首次访问用提示引导）
+  let resonanceSeedData = [];
+
+  // 从 CloudBase 加载共鸣海留言
+  async function loadResonanceMessages() {
+    if (!cloudBaseReady || !db) {
+      console.log('CloudBase 未就绪，跳过加载');
+      return;
+    }
+    try {
+      const res = await db.collection('resonance_messages')
+        .orderBy('created_at', 'desc')
+        .limit(50)
+        .get();
+      resonanceSeedData = res.data.map(doc => ({
+        id: doc._id,
+        text: doc.message,
+        loc: doc.location,
+        color: doc.color || '#8A9AB0',
+        twinkle: 0.8 + Math.random() * 0.5,
+        breezeCount: doc.breeze_count || 0
+      }));
+      // 加载当前用户的点亮记录
+      await loadUserBreezes();
+    } catch (e) {
+      console.log('加载共鸣海留言失败:', e.message);
+      // 降级：显示引导文字
+    }
+  }
+
+  // 加载当前用户的点亮记录
+  async function loadUserBreezes() {
+    if (!cloudBaseReady || !db) return;
+    try {
+      const res = await db.collection('resonance_breezes').limit(100).get();
+      res.data.forEach(doc => {
+        resonanceLitMap[doc.message_id] = true;
+      });
+      for (const msg of resonanceSeedData) {
+        const countRes = await db.collection('resonance_breezes')
+          .where({ message_id: msg.id })
+          .count();
+        resonanceLitCount[msg.id] = countRes.total;
+      }
+    } catch (e) {
+      console.log('加载点亮记录失败:', e.message);
+    }
+  }
+
+  let resonanceActive = false;
+  let resonanceNodes = [];       // 所有光点
+  let resonanceAnimId = null;
+  let resonanceHovered = null;
+  let resonanceSelected = null;
+  let resonanceLitMap = {};     // 已点亮记录 { id: true/false }
+  let resonanceLitCount = {};   // 被点亮次数
+
+  // 生成唯一 ID
+  function genResonanceId() {
+    return 'r_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  }
+
+  class ResonanceNode {
+    constructor(data, index) {
+      this.data = data;         // { id, text, loc, color, twinkle }
+      this.baseX = Math.random() * 0.85 + 0.075;  // 0.075~0.925 相对位置
+      this.baseY = Math.random() * 0.75 + 0.12;   // 0.12~0.87
+      this.x = this.baseX;
+      this.y = this.baseY;
+      this.baseSize = 2.0 + Math.random() * 4.0;
+      this.size = this.baseSize;
+      this.phase = Math.random() * Math.PI * 2;
+      this.twinkleSpeed = data.twinkle * (0.008 + Math.random() * 0.01);
+      this.driftAngle = Math.random() * Math.PI * 2;
+      this.driftSpeed = 0.0002 + Math.random() * 0.0004;
+      this.lit = false;
+      this.litWarmth = 0;       // 0 → 1，暖光动画
+      this.index = index;
+    }
+
+    update(dt) {
+      const w = resonanceCanvas.width;
+      const h = resonanceCanvas.height;
+      // 缓慢漂移
+      this.driftAngle += this.driftSpeed;
+      let tx = this.baseX + Math.cos(this.driftAngle) * 0.03;
+      let ty = this.baseY + Math.sin(this.driftAngle * 1.4) * 0.02;
+      tx = Math.max(0.04, Math.min(0.96, tx));
+      ty = Math.max(0.05, Math.min(0.92, ty));
+      this.x = tx;
+      this.y = ty;
+
+      // 呼吸闪烁
+      this.phase += this.twinkleSpeed;
+      const twinkle = (Math.sin(this.phase) + 1) * 0.5; // 0~1
+      this.size = this.baseSize * (0.55 + twinkle * 0.45);
+
+      // 暖光衰减
+      if (this.litWarmth > 0.01) {
+        this.litWarmth *= 0.96;
+        if (this.litWarmth < 0.01) this.litWarmth = 0;
+      }
+    }
+
+    screenX() { return this.x * resonanceCanvas.width; }
+    screenY() { return this.y * resonanceCanvas.height; }
+
+    draw(ctx) {
+      const sx = this.screenX();
+      const sy = this.screenY();
+      const s = this.size;
+
+      ctx.save();
+
+      // 暖光外层（点亮后）
+      if (this.litWarmth > 0.01) {
+        const warmR = s * 6 * this.litWarmth;
+        const warm = ctx.createRadialGradient(sx, sy, 0, sx, sy, warmR);
+        warm.addColorStop(0, this.lit ? '#F8E8C0' : this.data.color);
+        warm.addColorStop(0.4, this.lit ? '#E8C870' : this.data.color + '60');
+        warm.addColorStop(1, 'transparent');
+        ctx.fillStyle = warm;
+        ctx.beginPath();
+        ctx.arc(sx, sy, warmR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 外层柔光
+      const glowR = s * 5;
+      const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, glowR);
+      glow.addColorStop(0, this.data.color + (this.lit ? 'DD' : '88'));
+      glow.addColorStop(0.3, this.data.color + (this.lit ? '40' : '15'));
+      glow.addColorStop(1, 'transparent');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(sx, sy, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 核心亮点
+      const coreGrad = ctx.createRadialGradient(sx, sy, 0, sx, sy, s * 2.5);
+      coreGrad.addColorStop(0, this.lit ? '#FFF8E8' : '#E8EFF8');
+      coreGrad.addColorStop(0.5, this.data.color);
+      coreGrad.addColorStop(1, 'transparent');
+      ctx.fillStyle = coreGrad;
+      ctx.beginPath();
+      ctx.arc(sx, sy, s * 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 芯
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(sx, sy, s * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    hitTest(mx, my) {
+      const dx = mx - this.screenX();
+      const dy = my - this.screenY();
+      return Math.sqrt(dx * dx + dy * dy) < Math.max(this.size * 4, 12);
+    }
+  }
+
+  function initResonanceNodes() {
+    resonanceNodes = [];
+    const allData = resonanceSeedData;
+
+    for (let i = 0; i < allData.length; i++) {
+      const node = new ResonanceNode(allData[i], i);
+      // 恢复点亮状态
+      if (resonanceLitMap[allData[i].id]) {
+        node.lit = true;
+        node.litWarmth = 0.3;
+      }
+      resonanceNodes.push(node);
+    }
+  }
+
+  function renderResonanceSea() {
+    const w = resonanceCanvas.width;
+    const h = resonanceCanvas.height;
+    resCtx.clearRect(0, 0, w, h);
+
+    // 深色背景（如月球表面/深海的质感）
+    const bgGrad = resCtx.createRadialGradient(w * 0.5, h * 0.38, 0, w * 0.5, h * 0.5, Math.max(w, h) * 0.7);
+    bgGrad.addColorStop(0, '#141720');
+    bgGrad.addColorStop(0.45, '#101318');
+    bgGrad.addColorStop(1, '#080A10');
+    resCtx.fillStyle = bgGrad;
+    resCtx.fillRect(0, 0, w, h);
+
+    // 微弱纹理（模拟月球表面颗粒感）
+    resCtx.fillStyle = 'rgba(40,48,58,0.06)';
+    for (let i = 0; i < 30; i++) {
+      const tx = Math.random() * w;
+      const ty = Math.random() * h;
+      resCtx.beginPath();
+      resCtx.arc(tx, ty, Math.random() * 1.5 + 0.3, 0, Math.PI * 2);
+      resCtx.fill();
+    }
+
+    // 更新 + 绘制所有光点
+    for (const node of resonanceNodes) {
+      node.update(1 / 60);
+      node.draw(resCtx);
+    }
+
+    // 悬浮提示（显示匿名位置）
+    if (resonanceHovered && !resonanceSelected) {
+      drawResonanceHoverHint(resonanceHovered);
+    }
+  }
+
+  function drawResonanceHoverHint(node) {
+    const sx = node.screenX();
+    const sy = node.screenY();
+    const text = node.lit ? '已点亮' : '点击倾听...';
+    resCtx.save();
+    resCtx.font = '11px "Noto Serif SC", serif';
+    const metrics = resCtx.measureText(text);
+    const tw = metrics.width + 14;
+    const th = 24;
+    const r = 5;
+    let px = sx - tw / 2;
+    let py = sy - node.size * 6 - th;
+    px = Math.max(6, Math.min(px, resonanceCanvas.width - tw - 6));
+    if (py < 6) py = sy + node.size * 6 + 4;
+
+    resCtx.fillStyle = 'rgba(14,18,28,0.78)';
+    resCtx.beginPath();
+    resCtx.moveTo(px + r, py);
+    resCtx.lineTo(px + tw - r, py);
+    resCtx.arcTo(px + tw, py, px + tw, py + r, r);
+    resCtx.lineTo(px + tw, py + th - r);
+    resCtx.arcTo(px + tw, py + th, px + tw - r, py + th, r);
+    resCtx.lineTo(px + r, py + th);
+    resCtx.arcTo(px, py + th, px, py + th - r, r);
+    resCtx.lineTo(px, py + r);
+    resCtx.arcTo(px, py, px + r, py, r);
+    resCtx.closePath();
+    resCtx.fill();
+
+    resCtx.strokeStyle = node.data.color + '30';
+    resCtx.lineWidth = 0.5;
+    resCtx.stroke();
+
+    resCtx.fillStyle = '#A0B0C0';
+    resCtx.textAlign = 'left';
+    resCtx.textBaseline = 'middle';
+    resCtx.fillText(text, px + 7, py + th / 2);
+    resCtx.restore();
+  }
+
+  function resonanceLoop() {
+    if (!resonanceActive) return;
+    renderResonanceSea();
+    resonanceAnimId = requestAnimationFrame(resonanceLoop);
+  }
+
+  // ========== 进入/退出 ==========
+  async function activateResonanceMode() {
+    if (resonanceActive) return;
+    resonanceActive = true;
+    resonanceSelected = null;
+
+    // 关闭星空模式（如果正在开启）
+    if (starryActive) {
+      deactivateStarryMode();
+    }
+    // 退出流体模式
+    if (fluidActive) {
+      deactivateFluid();
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+      isAnimating = false;
+    }
+
+    // 先从云端加载共鸣海数据
+    showToast('正在连接共鸣海...');
+    await loadResonanceMessages();
+
+    resizeResonanceCanvas();
+    initResonanceNodes();
+
+    // 隐藏主视图
+    const mainEl = document.querySelector('main');
+    const bubbleSection = document.querySelector('section');
+    if (mainEl) { mainEl.classList.add('view-hidden'); mainEl.classList.remove('view-visible'); }
+    if (bubbleSection) { bubbleSection.classList.add('view-hidden'); bubbleSection.classList.remove('view-visible'); }
+
+    // 显示共鸣标题/提示
+    document.getElementById('resonanceTitle').style.opacity = '1';
+    document.getElementById('resonanceHint').style.opacity = '1';
+
+    // 显示 Canvas（pointer-events: auto 用于交互）
+    resonanceCanvas.style.opacity = '1';
+    resonanceCanvas.style.pointerEvents = 'auto';
+    document.body.style.background = '#0A0C14';
+
+    // 按钮图标切换
+    document.getElementById('resonanceDot').classList.remove('show');
+
+    // 启用交互
+    resonanceCanvas.addEventListener('mousemove', onResonanceMove);
+    resonanceCanvas.addEventListener('click', onResonanceClick);
+    resonanceCanvas.addEventListener('touchstart', onResonanceTouchStart, { passive: false });
+
+    // 引导卡
+    const guideSeen = localStorage.getItem('resonance_guide_seen');
+    if (!guideSeen) {
+      document.getElementById('resonanceGuide').classList.add('show');
+    }
+
+    document.getElementById('resonanceDetail').classList.remove('active');
+    resonanceLoop();
+    showToast('进入共鸣海 · 每一粒微光都是一段心事');
+  }
+
+  function deactivateResonanceMode() {
+    resonanceActive = false;
+    resonanceSelected = null;
+    resonanceHovered = null;
+
+    document.getElementById('resonanceTitle').style.opacity = '0';
+    document.getElementById('resonanceHint').style.opacity = '0';
+    document.getElementById('resonanceGuide').classList.remove('show');
+
+    resonanceCanvas.style.opacity = '0';
+    resonanceCanvas.style.pointerEvents = 'none';
+    resonanceCanvas.removeEventListener('mousemove', onResonanceMove);
+    resonanceCanvas.removeEventListener('click', onResonanceClick);
+    resonanceCanvas.removeEventListener('touchstart', onResonanceTouchStart);
+    document.body.style.background = '';
+
+    document.getElementById('resonanceDetail').classList.remove('active');
+
+    if (resonanceAnimId) cancelAnimationFrame(resonanceAnimId);
+
+    // 恢复主视图
+    const mainEl = document.querySelector('main');
+    const bubbleSection = document.querySelector('section');
+    if (mainEl) { mainEl.classList.remove('view-hidden'); mainEl.classList.add('view-visible'); }
+    if (bubbleSection) { bubbleSection.classList.remove('view-hidden'); bubbleSection.classList.add('view-visible'); }
+  }
+
+  function toggleResonanceMode() {
+    if (resonanceActive) {
+      deactivateResonanceMode();
+    } else {
+      activateResonanceMode();
+    }
+  }
+
+  // ========== 画布大小 ==========
+  function resizeResonanceCanvas() {
+    resonanceCanvas.width = window.innerWidth * devicePixelRatio;
+    resonanceCanvas.height = window.innerHeight * devicePixelRatio;
+    resonanceCanvas.style.width = window.innerWidth + 'px';
+    resonanceCanvas.style.height = window.innerHeight + 'px';
+    resCtx.scale(devicePixelRatio, devicePixelRatio);
+  }
+
+  window.addEventListener('resize', () => {
+    if (resonanceActive) resizeResonanceCanvas();
+  });
+
+  // ========== 交互事件 ==========
+  function onResonanceMove(e) {
+    if (!resonanceActive) return;
+    const pos = getResonanceEventPos(e);
+    resonanceHovered = null;
+    for (let i = resonanceNodes.length - 1; i >= 0; i--) {
+      if (resonanceNodes[i].hitTest(pos.x, pos.y)) {
+        resonanceHovered = resonanceNodes[i];
+        break;
+      }
+    }
+    resonanceCanvas.style.cursor = resonanceHovered ? 'pointer' : 'default';
+  }
+
+  function onResonanceClick(e) {
+    if (!resonanceActive) return;
+    const pos = getResonanceEventPos(e);
+    for (let i = resonanceNodes.length - 1; i >= 0; i--) {
+      const node = resonanceNodes[i];
+      if (node.hitTest(pos.x, pos.y)) {
+        openResonanceDetail(node);
+        return;
+      }
+    }
+    closeResonanceDetail();
+  }
+
+  function onResonanceTouchStart(e) {
+    if (!resonanceActive) return;
+    if (e.touches.length === 1) {
+      e.preventDefault();
+      const pos = getResonanceEventPos(e.touches[0]);
+      for (let i = resonanceNodes.length - 1; i >= 0; i--) {
+        const node = resonanceNodes[i];
+        if (node.hitTest(pos.x, pos.y)) {
+          openResonanceDetail(node);
+          return;
+        }
+      }
+      closeResonanceDetail();
+    }
+  }
+
+  function getResonanceEventPos(e) {
+    const rect = resonanceCanvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  // ========== 匿名详情卡片 ==========
+  function openResonanceDetail(node) {
+    resonanceSelected = node;
+    const detail = document.getElementById('resonanceDetail');
+    document.getElementById('rdDot').style.background = node.data.color;
+    document.getElementById('rdLocation').textContent = '来自 ' + node.data.loc;
+    document.getElementById('rdText').textContent = '「' + node.data.text + '」';
+
+    const breezeBtn = document.getElementById('rdBreezeBtn');
+    const litCountEl = document.getElementById('rdLitCount');
+
+    if (node.lit) {
+      breezeBtn.classList.add('lit');
+      breezeBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 7v4M12 15h.01"/></svg>已点亮';
+      litCountEl.textContent = resonanceLitCount[node.data.id]
+        ? `已有 ${resonanceLitCount[node.data.id]} 人送来清风`
+        : '你是第一个送来清风的人';
+    } else {
+      breezeBtn.classList.remove('lit');
+      breezeBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 3v14M7 10l5-5 5 5"/><path d="M5 17h14v4H5z"/></svg>送它一缕清风';
+      litCountEl.textContent = '';
+    }
+
+    // 定位
+    const rect = resonanceCanvas.getBoundingClientRect();
+    let left = rect.left + node.screenX() - 155;
+    let top = rect.top + node.screenY() + 30;
+    left = Math.max(12, Math.min(left, window.innerWidth - 322));
+    top = Math.max(80, Math.min(top, window.innerHeight - 300));
+    detail.style.left = left + 'px';
+    detail.style.top = top + 'px';
+    detail.classList.add('active');
+  }
+
+  function closeResonanceDetail() {
+    resonanceSelected = null;
+    document.getElementById('resonanceDetail').classList.remove('active');
+  }
+
+  // 送清风 / 点亮（持久化到 CloudBase）
+  async function lightUpNode() {
+    if (!resonanceSelected) return;
+    const node = resonanceSelected;
+    const data = node.data;
+
+    if (!node.lit) {
+      // 首次点亮：写入 breeze 记录 + 更新计数
+      if (!resonanceLitCount[data.id]) resonanceLitCount[data.id] = 0;
+      resonanceLitCount[data.id]++;
+      
+      if (cloudBaseReady && db) {
+        try {
+          await db.collection('resonance_breezes').add({
+            message_id: data.id,
+            created_at: new Date().toISOString()
+          });
+          await db.collection('resonance_messages').doc(data.id).update({
+            breeze_count: _.inc(1)
+          });
+        } catch (e) {
+          console.log('清风记录写入失败:', e.message);
+        }
+      }
+    }
+    node.lit = true;
+    resonanceLitMap[data.id] = true;
+    node.litWarmth = 1.0;  // 触发暖光动画
+
+    const breezeBtn = document.getElementById('rdBreezeBtn');
+    breezeBtn.classList.add('lit');
+    breezeBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 7v4M12 15h.01"/></svg>已点亮';
+    document.getElementById('rdLitCount').textContent =
+      `已有 ${resonanceLitCount[data.id]} 人送来清风`;
+
+    showToast('清风已送达，愿温暖与你同在');
+
+    // 添加一个新光点，制造"世界在流动"的感觉
+    setTimeout(() => addUserResonanceNode(), 1200);
+  }
+
+  // 用户消散后，将他/她的文字匿名加入共鸣海（写入 CloudBase）
+  async function addUserResonanceNode() {
+    if (bubbleData.length === 0) return;
+    const latestBubble = bubbleData[bubbleData.length - 1];
+    const locs = [
+      '北纬30° 某写字楼', '东经121° 某咖啡馆', '北纬22° 某居所',
+      '西经118° 某校园', '东经114° 某街道', '南纬37° 某公寓',
+    ];
+    try {
+      const docId = genResonanceId();
+    const newData = {
+      id: docId,
+      text: latestBubble.text.length > 40 ? latestBubble.text.slice(0, 40) + '…' : latestBubble.text,
+      loc: locs[Math.floor(Math.random() * locs.length)],
+      color: latestBubble.emotionColor || '#8A9AB0',
+      twinkle: 0.8 + Math.random() * 0.5,
+      breezeCount: 0
+    };
+    // 写入云端
+    if (cloudBaseReady && db) {
+      try {
+        await db.collection('resonance_messages').doc(docId).set({
+          message: newData.text,
+          location: newData.loc,
+          color: newData.color,
+          created_at: new Date().toISOString(),
+          breeze_count: 0
+        });
+      } catch (e) {
+        console.log('共鸣海留言写入失败:', e.message);
+      }
+    }
+      // 本地更新
+      resonanceSeedData.push(newData);
+      const node = new ResonanceNode(newData, resonanceNodes.length);
+      resonanceNodes.push(node);
+    } catch (e) {
+      console.log('共鸣海留言写入失败:', e.message);
+    }
+  }
+
+  // 每次消散后，在共鸣海中留下一粒光（延迟执行，不打断消散动画）
+  async function scheduleResonanceContribution(text, emotionColor) {
+    setTimeout(async () => {
+      const locs = [
+        '北纬30° 某写字楼', '东经121° 某咖啡馆', '北纬22° 某居所',
+        '西经118° 某校园', '东经114° 某街道', '南纬37° 某公寓',
+        '北纬39° 某阳台', '东经116° 某便利店',
+      ];
+      const truncated = text.length > 35 ? text.slice(0, 35) + '…' : text;
+      const docId = genResonanceId();
+      const newData = {
+        id: docId,
+        text: truncated,
+        loc: locs[Math.floor(Math.random() * locs.length)],
+        color: emotionColor || '#8A9AB0',
+        twinkle: 0.8 + Math.random() * 0.5,
+        breezeCount: 0
+      };
+      
+      // 写入 CloudBase
+      if (cloudBaseReady && db) {
+        try {
+          await db.collection('resonance_messages').doc(docId).set({
+            message: truncated,
+            location: newData.loc,
+            color: newData.color,
+            created_at: new Date().toISOString(),
+            breeze_count: 0
+          });
+          console.log('共鸣海留言已入库:', docId);
+        } catch (e) {
+          console.log('共鸣海留言入库失败:', e.message);
+        }
+      }
+      
+      resonanceSeedData.push(newData);
+      // 小圆点闪烁提示
+      if (!resonanceActive) {
+        document.getElementById('resonanceDot').classList.add('show');
+      }
+      // 如果正在共鸣海模式，立即加入
+      if (resonanceActive) {
+        const node = new ResonanceNode(newData, resonanceNodes.length);
+        resonanceNodes.push(node);
+      }
+    }, 3000);
+  }
+
+  // ========== 事件绑定 ==========
+  document.getElementById('navResonanceBtn').addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleResonanceMode();
+  });
+
+  document.getElementById('resonanceDetailClose').addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeResonanceDetail();
+  });
+  document.getElementById('resonanceDetail').addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+  document.getElementById('rdBreezeBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    lightUpNode();
+  });
+
+  // 引导关闭
+  document.getElementById('resonanceGuideClose').addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('resonanceGuide').classList.remove('show');
+    localStorage.setItem('resonance_guide_seen', '1');
+  });
+  document.getElementById('resonanceGuide').addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+
+  // ESC 关闭
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && resonanceSelected) {
+      closeResonanceDetail();
+    }
+  });
+
+  // ---------- 初始化 ----------
+  function init() {
+    updateCharCount();
+    dissipateBtn.disabled = true;
+
+    // 初始提示
+    hintText.style.opacity = '1';
+    hintText.textContent = '写下情绪，让它随风而去';
+
+    // 音效选择器
+    document.getElementById('soundPresetName').textContent = soundPresets[currentSoundIndex].name;
+    document.getElementById('soundToggle').addEventListener('click', (e) => {
+      e.preventDefault();
+      cycleSoundPreset();
+    });
+
+    // 渲染情绪胶囊
+    renderEmotionChips();
+
+    // 音频上下文需用户交互后激活
+    document.addEventListener('click', initAudio, { once: true });
+    document.addEventListener('touchstart', initAudio, { once: true });
+    document.addEventListener('keydown', initAudio, { once: true });
+
+    // 精神自留地切换
+    document.getElementById('navStarryBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleStarryMode();
+    });
+
+    // 星空引导关闭
+    document.getElementById('starryGuideClose').addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('starryGuide').classList.remove('show');
+      localStorage.setItem('starry_guide_seen', '1');
+    });
+    document.getElementById('starryGuide').addEventListener('click', (e) => {
+      e.stopPropagation(); // 阻止冒泡到 canvas
+    });
+
+    // ESC 关闭星空详情
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && starrySelectedStar) {
+        closeStarDetail();
+      }
+    });
+  }
+
+  init();
+
+  console.log('MoodLapse · 情绪留白 已就绪');
+  console.log('%c写下你的情绪，任其消散在这片留白之中。',
+    'color:#B8AFA5;font-style:italic;');
+
+})();
+
+// 注册 Service Worker（PWA 离线缓存）
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js')
+    .then(reg => console.log('SW 注册成功:', reg.scope))
+    .catch(err => console.log('SW 注册失败:', err));
+}
+
+// 显示 PWA 安装提示（iOS 不可用）
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // 延迟 5 秒后显示安装提示
+  setTimeout(() => {
+    if (deferredPrompt) {
+      const installTip = document.createElement('div');
+      installTip.className = 'pwa-install-tip';
+      installTip.innerHTML = '<span>📲 添加到主屏幕，随时释放情绪</span><button id="pwaInstallBtn">立即添加</button><button id="pwaDismissBtn">✕</button>';
+      document.body.appendChild(installTip);
+      document.getElementById('pwaInstallBtn').addEventListener('click', () => {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(() => {
+          deferredPrompt = null;
+          installTip.remove();
+        });
+      });
+      document.getElementById('pwaDismissBtn').addEventListener('click', () => {
+        installTip.remove();
+      });
+    }
+  }, 5000);
+});
+</script>
+</body>
+</html>
