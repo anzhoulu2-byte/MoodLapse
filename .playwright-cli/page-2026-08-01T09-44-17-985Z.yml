@@ -1,0 +1,69 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e57]: 星尘散落 · 空灵梦幻 · 如坠星河
+  - main [ref=e2]:
+    - generic [ref=e3]:
+      - heading "MoodLapse" [level=1] [ref=e4]
+      - paragraph [ref=e5]: 情绪留白
+    - paragraph [ref=e6]:
+      - text: 这一刻，把焦虑散落在这里
+      - generic [ref=e7]: ...
+    - textbox "比如：今天有点累，但没关系..." [disabled] [ref=e9]: 今天活动数据又掉了，改了10版方案还是不行。有点累，但还得继续。
+    - paragraph [ref=e10]: 32 / 140
+    - generic [ref=e11]:
+      - generic [ref=e44] [cursor=pointer]: 自动感知
+      - generic [ref=e45] [cursor=pointer]: 平静
+      - generic [ref=e47] [cursor=pointer]: 焦虑
+      - generic [ref=e49] [cursor=pointer]: 愤怒
+      - generic [ref=e51] [cursor=pointer]: 难过
+      - generic [ref=e53] [cursor=pointer]: 开心
+      - generic [ref=e55] [cursor=pointer]: 疲惫
+    - button "任其消散" [disabled]
+    - button "星尘散落" [ref=e58] [cursor=pointer]
+    - paragraph [ref=e31]: 写下情绪，让它随风而去
+  - generic [ref=e32]:
+    - navigation
+    - paragraph
+  - button "精神自留地 · 情绪星空" [ref=e34] [cursor=pointer]
+  - button "星河 · 共鸣海" [ref=e38] [cursor=pointer]
+  - generic: 精神自留地
+  - generic: 拖拽巡游 · 滚轮缩放 · 点击星辰回味
+  - generic:
+    - button
+  - generic: 星河 · 共鸣海
+  - generic: 在这片匿名海洋中，每一粒微光都是一段心事
+  - generic:
+    - button
+    - button "送它一缕清风"
+  - generic:
+    - generic: 欢迎来到你的精神自留地
+    - generic: 每次「任其消散」都会在这里留下一颗属于当时心情的星辰
+    - generic:
+      - generic: 拖拽巡游
+      - generic: 滚轮缩放
+      - generic: 点击回味
+    - button "开始漫游"
+  - generic:
+    - generic: 欢迎来到共鸣海
+    - generic: 这里漂浮着来自世界各地的匿名心语每一粒微光，都承载着一个瞬间
+    - generic: 点击微光 · 静静倾听 · 送一缕清风
+    - button "进入共鸣海"
+  - generic:
+    - generic:
+      - generic:
+        - generic:
+          - generic: ANXBAL
+          - generic: 2026.07.31 15:30
+        - paragraph: 我放下了某些执念
+        - generic: 528Hz | 索尔费乔疗愈共振频
+        - generic:
+          - generic: NO. 003,741颗散落的星辰
+          - generic: 情绪留白
+      - button
+      - generic:
+        - button "落日留白"
+        - button "冰岛苔原"
+        - button "京都暖阳"
+      - generic:
+        - button "保存海报"
+        - button "微信分享"
+        - button "AI疗愈图"

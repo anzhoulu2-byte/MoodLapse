@@ -1,0 +1,6 @@
+[    2918ms] [WARNING] cdn.tailwindcss.com should not be used in production. To use Tailwind CSS in production, install it as a PostCSS plugin or use the Tailwind CLI: https://tailwindcss.com/docs/installation @ https://cdn.tailwindcss.com/:63
+[    2976ms] [WARNING] CloudBase SDK 未加载，共鸣海数据将使用本地模式 @ https://vasuki-123-d0gwpzr37e2d36806-1461176470.tcloudbaseapp.com/:1547
+[    3043ms] [LOG] MoodLapse · 情绪留白 已就绪 @ https://vasuki-123-d0gwpzr37e2d36806-1461176470.tcloudbaseapp.com/:4607
+[    3043ms] [LOG] %c写下你的情绪，任其消散在这片留白之中。 color:#B8AFA5;font-style:italic; @ https://vasuki-123-d0gwpzr37e2d36806-1461176470.tcloudbaseapp.com/:4608
+[    3334ms] [LOG] SW 注册成功: https://vasuki-123-d0gwpzr37e2d36806-1461176470.tcloudbaseapp.com/ @ https://vasuki-123-d0gwpzr37e2d36806-1461176470.tcloudbaseapp.com/:4616
+[   68390ms] [LOG] CloudBase 未就绪，跳过加载 @ https://vasuki-123-d0gwpzr37e2d36806-1461176470.tcloudbaseapp.com/:3942

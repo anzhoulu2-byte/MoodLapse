@@ -1,0 +1,72 @@
+- generic [ref=e1]:
+  - generic [ref=e57]: 进入共鸣海 · 每一粒微光都是一段心事
+  - main:
+    - generic:
+      - heading "MoodLapse" [level=1]
+      - paragraph: 情绪留白
+    - paragraph: 深呼吸，然后全部放下...
+    - generic:
+      - textbox "比如：今天有点累，但没关系..."
+    - paragraph: 0 / 140
+    - generic:
+      - generic: 自动感知
+      - generic: 平静
+      - generic: 焦虑
+      - generic: 愤怒
+      - generic: 难过
+      - generic: 开心
+      - generic: 疲惫
+    - button "任其消散" [disabled]
+    - button "星尘散落"
+    - paragraph
+  - generic:
+    - generic:
+      - generic:
+        - generic: ·
+        - generic: 2026年8月1日
+    - navigation
+    - paragraph: 已放下 1 份情绪
+  - button "精神自留地 · 情绪星空" [ref=e34] [cursor=pointer]
+  - button "星河 · 共鸣海" [active] [ref=e38] [cursor=pointer]
+  - generic: 精神自留地
+  - generic: 拖拽巡游 · 滚轮缩放 · 点击星辰回味
+  - generic:
+    - button
+  - generic: 星河 · 共鸣海
+  - generic: 在这片匿名海洋中，每一粒微光都是一段心事
+  - generic:
+    - button
+    - button "送它一缕清风"
+  - generic:
+    - generic: 欢迎来到你的精神自留地
+    - generic: 每次「任其消散」都会在这里留下一颗属于当时心情的星辰
+    - generic:
+      - generic: 拖拽巡游
+      - generic: 滚轮缩放
+      - generic: 点击回味
+    - button "开始漫游"
+  - generic [ref=e65]:
+    - generic [ref=e70]: 欢迎来到共鸣海
+    - generic [ref=e71]: 这里漂浮着来自世界各地的匿名心语每一粒微光，都承载着一个瞬间
+    - generic [ref=e72]: 点击微光 · 静静倾听 · 送一缕清风
+    - button "进入共鸣海" [ref=e73] [cursor=pointer]
+  - generic:
+    - generic:
+      - generic:
+        - generic:
+          - generic: ANXBAL
+          - generic: 2026.07.31 15:30
+        - paragraph: 我放下了某些执念
+        - generic: 528Hz | 索尔费乔疗愈共振频
+        - generic:
+          - generic: NO. 003,741颗散落的星辰
+          - generic: 情绪留白
+      - button
+      - generic:
+        - button "落日留白"
+        - button "冰岛苔原"
+        - button "京都暖阳"
+      - generic:
+        - button "保存海报"
+        - button "微信分享"
+        - button "AI疗愈图"
